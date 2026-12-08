@@ -29,7 +29,15 @@ class AuthControllerTest extends TestCase
     {
         $this->db = new SimplePdo('sqlite::memory:');
         $this->db->runQuery(
-            'CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE, password_hash TEXT, created_at TEXT, updated_at TEXT)'
+            "CREATE TABLE users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                email TEXT UNIQUE,
+                password_hash TEXT,
+                created_at TEXT,
+                updated_at TEXT,
+                role TEXT NOT NULL DEFAULT 'user'
+                    CHECK (role IN ('user', 'manager'))
+            )"
         );
         $this->db->runQuery(
             'CREATE TABLE password_reset_tokens (email TEXT PRIMARY KEY, token_hash TEXT, expires_at TEXT)'
@@ -75,13 +83,14 @@ class AuthControllerTest extends TestCase
         $controller->register();
 
         $user = $this->db->runQuery(
-            'SELECT email, password_hash FROM users WHERE email = ?',
+            'SELECT email, password_hash, role FROM users WHERE email = ?',
             ['example@example.test']
         )->fetch(\PDO::FETCH_ASSOC);
 
         $this->assertIsArray($user);
         $this->assertNotSame('a long secure password', $user['password_hash']);
         $this->assertTrue(password_verify('a long secure password', $user['password_hash']));
+        $this->assertSame('user', $user['role']);
         $this->assertSame('example@example.test', $this->session->get('auth_email'));
     }
 
