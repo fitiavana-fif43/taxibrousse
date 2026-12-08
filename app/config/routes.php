@@ -9,6 +9,8 @@
  */
 
 use App\Controller\AuthController;
+use App\Controller\CustomerController;
+use App\Middleware\RequireAdminMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
 use flight\net\Router;
 
@@ -24,3 +26,11 @@ $router->group('', function (Router $router) {
     $router->get('/reset-password', [AuthController::class, 'resetPasswordPage']);
     $router->post('/reset-password', [AuthController::class, 'resetPassword']);
 }, [SecurityHeadersMiddleware::class]);
+
+$router->group('/customers', function (Router $router) {
+    $router->get('/', [CustomerController::class, 'index']);
+    $router->get('/@id/edit', [CustomerController::class, 'editForm']);
+    $router->post('/@id', [CustomerController::class, 'update']);
+    $router->post('/@id/delete', [CustomerController::class, 'delete']);
+    $router->get('/@id', [CustomerController::class, 'show']);
+}, [SecurityHeadersMiddleware::class, RequireAdminMiddleware::class]);

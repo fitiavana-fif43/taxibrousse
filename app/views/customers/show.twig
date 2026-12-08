@@ -1,0 +1,67 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ customer.first_name }} {{ customer.last_name }} · Clients{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{{ base_url }}css/customers.css">
+{% endblock %}
+
+{% block body %}
+<main class="customer-page">
+    <section class="customer-card customer-detail" aria-labelledby="customer-title">
+        <p class="eyebrow">TAXI BROUSSE · CLIENT {{ customer.id }}</p>
+        <h1 id="customer-title">{{ customer.first_name }} {{ customer.last_name }}</h1>
+
+        {% if notice %}
+            <div class="message message-success" role="status">{{ notice }}</div>
+        {% endif %}
+        {% if error %}
+            <div class="message message-error" role="alert">{{ error }}</div>
+        {% endif %}
+
+        <dl class="customer-fields">
+            <div>
+                <dt>Prénom</dt>
+                <dd>{{ customer.first_name }}</dd>
+            </div>
+            <div>
+                <dt>Nom</dt>
+                <dd>{{ customer.last_name }}</dd>
+            </div>
+            <div>
+                <dt>Adresse e-mail</dt>
+                <dd><a href="mailto:{{ customer.email }}">{{ customer.email }}</a></dd>
+            </div>
+            <div>
+                <dt>Inscription</dt>
+                <dd>{{ customer.created_at|date('d/m/Y H:i', 'UTC') }}</dd>
+            </div>
+            <div>
+                <dt>Dernière modification</dt>
+                <dd>{{ customer.updated_at|date('d/m/Y H:i', 'UTC') }}</dd>
+            </div>
+            <div>
+                <dt>Type de compte</dt>
+                <dd>{% if customer.role == 'client' %}Client{% else %}Admin{% endif %}</dd>
+            </div>
+            <div>
+                <dt>Statut</dt>
+                <dd>{% if customer.is_active %}Actif{% else %}Désactivé{% endif %}</dd>
+            </div>
+        </dl>
+
+        <div class="customer-detail-actions">
+            <a class="button button-secondary" href="{{ base_url }}customers">Retour à la liste</a>
+            <a class="button button-secondary" href="{{ base_url }}customers/{{ customer.id }}/edit">Modifier</a>
+            <form class="customer-delete-form" method="post" action="{{ base_url }}customers/{{ customer.id }}/delete" data-confirm="Supprimer {{ customer.first_name }} {{ customer.last_name }} ?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button class="button button-danger" type="submit">Supprimer</button>
+            </form>
+        </div>
+    </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+    <script nonce="{{ csp_nonce }}" src="{{ base_url }}js/customers.js" defer></script>
+{% endblock %}

@@ -52,12 +52,26 @@ cp .env.example .env
 
 # Configure the database, and set AUTH_FROM_EMAIL / AUTH_PUBLIC_URL for reset emails
 php runway migrate
-# → creates the users and password reset tables
+# → creates the application tables and applies pending migrations
 
 # Ensure PHP mail delivery is available, then start the app
 composer start
 # → http://localhost:8000 (authentication)
 ```
+
+### Gestion des clients
+
+Les clients sont des comptes de la table `users` avec le rôle `client`; l’inscription publique crée ces comptes avec un mot de passe haché. Seuls les comptes `admin` peuvent consulter, rechercher, modifier ou supprimer les clients depuis `/customers`. Les modifications et suppressions sont protégées par CSRF; la suppression se fait par POST.
+
+Pour attribuer le rôle administrateur à un compte de confiance déjà inscrit, exécutez une fois cette commande en remplaçant l’adresse par celle du compte voulu :
+
+```bash
+sqlite3 database.sqlite "UPDATE users SET role = 'admin' WHERE email = 'admin@example.test';"
+```
+
+Le compte doit se déconnecter puis se reconnecter pour actualiser l’affichage du lien d’administration. Les routes vérifient toujours le rôle courant en base. Aucune table `customers` ni aucun mot de passe administrateur de démonstration n’est créé.
+
+Les scripts `database/schemas.sql` et `database/seed.sql` servent à reconstruire une base de démonstration ; ils ne remplacent pas les migrations pour mettre à jour une base existante.
 
 ### Docker
 
@@ -84,6 +98,7 @@ project-root/
 ├── SECURITY.md           # Security policy (secrets, headers, reporting)
 ├── .env.example          # Documented env overlays (secrets / deploy)
 ├── public/index.php      # Web entry only
+├── database/             # SQLite schema and demonstration seed
 ├── app/
 │   ├── config/           # bootstrap, routes, services + AGENTS.md
 │   ├── Utils/            # Config, Env, DatabaseFactory + AGENTS.md

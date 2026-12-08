@@ -6,8 +6,10 @@
     <meta name="theme-color" content="#f5f7f5">
     <title>{% block title %}Authentification{% endblock %}</title>
     <link rel="stylesheet" href="{{ base_url }}css/auth.css">
+    {% block styles %}{% endblock %}
 </head>
 <body>
     {% block body %}{% endblock %}
+    {% block scripts %}{% endblock %}
 </body>
 </html>
