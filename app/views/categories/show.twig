@@ -1,0 +1,18 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ category.name }} — Catégories{% endblock %}
+
+{% block body %}
+<main class="card">
+    <p class="muted"><a href="{{ base_url }}categories">← Toutes les catégories</a></p>
+    <h1>{{ category.name }}</h1>
+
+    {% if is_manager %}
+        <p><a href="{{ base_url }}categories/{{ category.id }}/edit">Modifier</a></p>
+        <form method="post" action="{{ base_url }}categories/{{ category.id }}/delete">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit">Supprimer</button>
+        </form>
+    {% endif %}
+</main>
+{% endblock %}

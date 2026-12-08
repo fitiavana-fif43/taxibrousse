@@ -21,4 +21,16 @@ class Category extends ActiveRecord
     {
         parent::__construct($databaseConnection, 'categories');
     }
+
+    /**
+     * @return array<int,ActiveRecord>
+     */
+    public function search(string $term = ''): array
+    {
+        if ($term !== '') {
+            $this->like('name', '%' . $term . '%');
+        }
+
+        return $this->orderByColumn('name', 'ASC')->findAll();
+    }
 }

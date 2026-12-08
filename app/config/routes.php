@@ -9,6 +9,9 @@
  */
 
 use App\Controller\AuthController;
+use App\Controller\CategoryController;
+use App\Middleware\AuthenticatedUserMiddleware;
+use App\Middleware\ManagerMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
 use flight\net\Router;
 
@@ -24,3 +27,16 @@ $router->group('', function (Router $router) {
     $router->get('/reset-password', [AuthController::class, 'resetPasswordPage']);
     $router->post('/reset-password', [AuthController::class, 'resetPassword']);
 }, [SecurityHeadersMiddleware::class]);
+
+$router->group('/categories', function (Router $router) {
+    $router->get('/new', [CategoryController::class, 'createPage']);
+    $router->post('', [CategoryController::class, 'create']);
+    $router->get('/@id/edit', [CategoryController::class, 'editPage']);
+    $router->post('/@id/edit', [CategoryController::class, 'update']);
+    $router->post('/@id/delete', [CategoryController::class, 'delete']);
+}, [SecurityHeadersMiddleware::class, ManagerMiddleware::class]);
+
+$router->group('/categories', function (Router $router) {
+    $router->get('', [CategoryController::class, 'index']);
+    $router->get('/@id', [CategoryController::class, 'show']);
+}, [SecurityHeadersMiddleware::class, AuthenticatedUserMiddleware::class]);

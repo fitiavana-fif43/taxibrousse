@@ -1,0 +1,45 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Catégories — Taxi Brousse{% endblock %}
+
+{% block body %}
+<main class="card">
+    <h1>Catégories</h1>
+
+    {% if error %}
+        <p class="message message-error" role="alert">{{ error }}</p>
+    {% endif %}
+    {% if notice %}
+        <p class="message message-success" role="status">{{ notice }}</p>
+    {% endif %}
+
+    <form method="get" action="{{ base_url }}categories">
+        <label for="category-search">Rechercher une catégorie</label>
+        <input id="category-search" name="q" type="search" value="{{ search }}">
+        <button type="submit">Rechercher</button>
+    </form>
+
+    {% if is_manager %}
+        <p><a href="{{ base_url }}categories/new">Ajouter une catégorie</a></p>
+    {% endif %}
+
+    {% if categories is empty %}
+        <p class="muted">Aucune catégorie trouvée.</p>
+    {% else %}
+        <ul>
+            {% for category in categories %}
+                <li>
+                    <a href="{{ base_url }}categories/{{ category.id }}">{{ category.name }}</a>
+                    {% if is_manager %}
+                        <a href="{{ base_url }}categories/{{ category.id }}/edit">Modifier</a>
+                        <form method="post" action="{{ base_url }}categories/{{ category.id }}/delete">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <button type="submit">Supprimer</button>
+                        </form>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</main>
+{% endblock %}

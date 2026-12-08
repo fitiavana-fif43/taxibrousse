@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Utils\Config;
+use App\Utils\CsrfToken;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -270,24 +271,12 @@ class AuthController
 
     private function ensureCsrfToken(): string
     {
-        $token = $this->session->get('csrf_token');
-        if (!is_string($token) || strlen($token) !== 64) {
-            $token = bin2hex(random_bytes(32));
-            $this->session->set('csrf_token', $token);
-        }
-
-        return $token;
+        return CsrfToken::ensure($this->session);
     }
 
     private function hasValidCsrfToken(): bool
     {
-        $expected = $this->session->get('csrf_token');
-        $submitted = $this->postValue('csrf_token');
-
-        return is_string($expected)
-            && $expected !== ''
-            && $submitted !== ''
-            && hash_equals($expected, $submitted);
+        return CsrfToken::isValid($this->session, $this->postValue('csrf_token'));
     }
 
     private function postValue(string $key): string
