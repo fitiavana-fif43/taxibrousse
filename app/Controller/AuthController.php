@@ -109,7 +109,12 @@ class AuthController
             [$email, $passwordHash, gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s')]
         );
 
-        $this->startAuthenticatedSession($email);
+        $userId = $this->db->lastInsertId();
+        if (!is_string($userId) || preg_match('/^[1-9][0-9]*$/', $userId) !== 1) {
+            throw new RuntimeException('Unable to retrieve the newly created user ID.');
+        }
+
+        $this->startAuthenticatedSession((int) $userId, $email);
         $this->redirectWithFlash('Compte créé avec succès.');
     }
 
@@ -132,7 +137,7 @@ class AuthController
             return;
         }
 
-        $this->startAuthenticatedSession((string) $user['email']);
+        $this->startAuthenticatedSession((int) $user['id'], (string) $user['email']);
         $this->redirectWithFlash('Vous êtes maintenant connecté.');
     }
 
@@ -323,9 +328,10 @@ class AuthController
         return $characterCount >= 12 && strlen($password) <= 72;
     }
 
-    private function startAuthenticatedSession(string $email): void
+    private function startAuthenticatedSession(int $userId, string $email): void
     {
         $this->session->regenerate(true);
+        $this->session->set('auth_user_id', $userId);
         $this->session->set('auth_email', $email);
         $this->session->set('csrf_token', bin2hex(random_bytes(32)));
     }
