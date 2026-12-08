@@ -10,8 +10,10 @@
 
 use App\Controller\AuthController;
 use App\Controller\CategoryController;
+use App\Controller\CustomerController;
 use App\Middleware\AuthenticatedUserMiddleware;
 use App\Middleware\ManagerMiddleware;
+use App\Middleware\RequireAdminMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
 use flight\net\Router;
 
@@ -40,3 +42,11 @@ $router->group('/categories', function (Router $router) {
     $router->get('', [CategoryController::class, 'index']);
     $router->get('/@id', [CategoryController::class, 'show']);
 }, [SecurityHeadersMiddleware::class, AuthenticatedUserMiddleware::class]);
+
+$router->group('/customers', function (Router $router) {
+    $router->get('', [CustomerController::class, 'index']);
+    $router->get('/@id/edit', [CustomerController::class, 'editForm']);
+    $router->post('/@id', [CustomerController::class, 'update']);
+    $router->post('/@id/delete', [CustomerController::class, 'delete']);
+    $router->get('/@id', [CustomerController::class, 'show']);
+}, [SecurityHeadersMiddleware::class, RequireAdminMiddleware::class]);

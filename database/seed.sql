@@ -1,0 +1,36 @@
+PRAGMA foreign_keys = ON;
+
+BEGIN TRANSACTION;
+
+INSERT INTO users (
+    first_name,
+    last_name,
+    email,
+    password_hash,
+    created_at,
+    updated_at,
+    role,
+    is_active
+)
+VALUES (
+    'Demo',
+    'Client',
+    'demo@example.test',
+    '$2y$10$qqCDRoDXwnWMiuxhk7GGvOJJ/UzM5FeXnj9hxc/qGetlOh5wsf0Yy',
+    datetime('now'),
+    datetime('now'),
+    'client',
+    1
+);
+
+INSERT INTO posts (title, content, created_at, updated_at) VALUES
+    ('Bienvenue', 'Première publication de démonstration.', datetime('now'), datetime('now')),
+    ('Exemple FlightPHP', 'Publication de démonstration stockée dans SQLite.', datetime('now'), datetime('now'));
+
+INSERT INTO _migrations (name, applied_at) VALUES
+    ('20240803000000_create_posts.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    ('20261208000000_create_auth_tables.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    ('20261208104400_add_user_roles_and_status.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    ('20261208141000_add_user_names_and_customer_roles.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+
+COMMIT;

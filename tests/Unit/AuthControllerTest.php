@@ -29,15 +29,17 @@ class AuthControllerTest extends TestCase
     {
         $this->db = new SimplePdo('sqlite::memory:');
         $this->db->runQuery(
-            "CREATE TABLE users (
+            'CREATE TABLE users (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                email TEXT UNIQUE,
-                password_hash TEXT,
-                created_at TEXT,
-                updated_at TEXT,
-                role TEXT NOT NULL DEFAULT 'user'
-                    CHECK (role IN ('user', 'manager'))
-            )"
+                first_name TEXT NOT NULL DEFAULT \'\',
+                last_name TEXT NOT NULL DEFAULT \'\',
+                email TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                role TEXT NOT NULL DEFAULT \'user\' CHECK (role IN (\'user\', \'manager\')),
+                is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1))
+            )'
         );
         $this->db->runQuery(
             'CREATE TABLE password_reset_tokens (email TEXT PRIMARY KEY, token_hash TEXT, expires_at TEXT)'
@@ -65,8 +67,20 @@ class AuthControllerTest extends TestCase
 
     public function testRegistrationStoresOnlyHashedPasswordAndStartsSession(): void
     {
+        $this->db->runQuery(
+            'INSERT INTO users (email, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?)',
+            [
+                'first@example.test',
+                password_hash('another secure password', PASSWORD_DEFAULT),
+                gmdate('Y-m-d H:i:s'),
+                gmdate('Y-m-d H:i:s'),
+            ]
+        );
         $this->session->set('csrf_token', str_repeat('a', 64));
+        $previousSessionId = $this->session->id();
         $app = $this->createApp([
+            'first_name' => 'Example',
+            'last_name' => 'Person',
             'email' => '  Example@Example.test ',
             'password' => 'a long secure password',
             'password_confirmation' => 'a long secure password',
@@ -83,15 +97,121 @@ class AuthControllerTest extends TestCase
         $controller->register();
 
         $user = $this->db->runQuery(
-            'SELECT email, password_hash, role FROM users WHERE email = ?',
+            'SELECT id, first_name, last_name, email, password_hash, role FROM users WHERE email = ?',
             ['example@example.test']
         )->fetch(\PDO::FETCH_ASSOC);
 
         $this->assertIsArray($user);
+        $this->assertSame('Example', $user['first_name']);
+        $this->assertSame('Person', $user['last_name']);
+        $this->assertSame('user', $user['role']);
         $this->assertNotSame('a long secure password', $user['password_hash']);
         $this->assertTrue(password_verify('a long secure password', $user['password_hash']));
-        $this->assertSame('user', $user['role']);
+        $this->assertSame((int) $user['id'], $this->session->get('auth_user_id'));
         $this->assertSame('example@example.test', $this->session->get('auth_email'));
+        $this->assertSame('user', $this->session->get('auth_role'));
+        $this->assertNotSame($previousSessionId, $this->session->id());
+    }
+
+    public function testLoginStoresUserIdAndRegeneratesSession(): void
+    {
+        $passwordHash = password_hash('a long secure password', PASSWORD_DEFAULT);
+        $this->db->runQuery(
+            'INSERT INTO users (email, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?)',
+            [
+                'first@example.test',
+                password_hash('another secure password', PASSWORD_DEFAULT),
+                gmdate('Y-m-d H:i:s'),
+                gmdate('Y-m-d H:i:s'),
+            ]
+        );
+        $this->db->runQuery(
+            'INSERT INTO users (email, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?)',
+            ['person@example.test', $passwordHash, gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s')]
+        );
+        $userId = (int) $this->db->lastInsertId();
+        $this->session->set('csrf_token', str_repeat('a', 64));
+        $previousSessionId = $this->session->id();
+        $app = $this->createApp([
+            'email' => 'person@example.test',
+            'password' => 'a long secure password',
+            'csrf_token' => str_repeat('a', 64),
+        ]);
+        $app->expects($this->once())->method('redirect')->with('/');
+
+        $controller = new AuthController(
+            $app,
+            $this->db,
+            $this->session,
+            new Config(['app' => ['base_url' => '/']])
+        );
+        $controller->login();
+
+        $this->assertSame($userId, $this->session->get('auth_user_id'));
+        $this->assertSame('person@example.test', $this->session->get('auth_email'));
+        $this->assertSame('user', $this->session->get('auth_role'));
+        $this->assertNotSame($previousSessionId, $this->session->id());
+    }
+
+    public function testInactiveUserCannotLogin(): void
+    {
+        $passwordHash = password_hash('a long secure password', PASSWORD_DEFAULT);
+        $this->db->runQuery(
+            'INSERT INTO users (email, password_hash, created_at, updated_at, is_active)
+             VALUES (?, ?, ?, ?, 0)',
+            ['disabled@example.test', $passwordHash, gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s')]
+        );
+        $this->session->set('csrf_token', str_repeat('a', 64));
+        $app = $this->createApp([
+            'email' => 'disabled@example.test',
+            'password' => 'a long secure password',
+            'csrf_token' => str_repeat('a', 64),
+        ]);
+        $app->expects($this->once())->method('render')->with(
+            'auth',
+            $this->callback(static function (array $data): bool {
+                return $data['mode'] === 'login'
+                    && $data['error'] === 'Adresse e-mail ou mot de passe incorrect.';
+            })
+        );
+        $app->expects($this->never())->method('redirect');
+
+        $controller = new AuthController(
+            $app,
+            $this->db,
+            $this->session,
+            new Config(['app' => ['base_url' => '/']])
+        );
+        $controller->login();
+
+        $this->assertNull($this->session->get('auth_user_id'));
+    }
+
+    public function testLogoutClearsAuthenticationAndRegeneratesSession(): void
+    {
+        $this->session->set('auth_user_id', 17);
+        $this->session->set('auth_email', 'person@example.test');
+        $this->session->set('auth_role', 'user');
+        $this->session->set('csrf_token', str_repeat('a', 64));
+        $previousSessionId = $this->session->id();
+        $app = $this->createApp([
+            'csrf_token' => str_repeat('a', 64),
+        ]);
+        $app->expects($this->once())->method('redirect')->with('/');
+
+        $controller = new AuthController(
+            $app,
+            $this->db,
+            $this->session,
+            new Config(['app' => ['base_url' => '/']])
+        );
+        $controller->logout();
+
+        $this->assertNull($this->session->get('auth_user_id'));
+        $this->assertNull($this->session->get('auth_email'));
+        $this->assertNull($this->session->get('auth_role'));
+        $this->assertNotSame($previousSessionId, $this->session->id());
+        $this->assertSame(64, strlen((string) $this->session->get('csrf_token')));
     }
 
     public function testRegistrationRejectsMissingCsrfToken(): void
@@ -122,6 +242,35 @@ class AuthControllerTest extends TestCase
 
         $count = $this->db->runQuery('SELECT COUNT(*) FROM users')->fetchColumn();
         $this->assertSame(0, (int) $count);
+    }
+
+    public function testRegistrationRejectsMissingNames(): void
+    {
+        $this->session->set('csrf_token', str_repeat('a', 64));
+        $app = $this->createApp([
+            'email' => 'person@example.test',
+            'password' => 'a long secure password',
+            'password_confirmation' => 'a long secure password',
+            'csrf_token' => str_repeat('a', 64),
+        ]);
+        $app->expects($this->once())->method('render')->with(
+            'auth',
+            $this->callback(static function (array $data): bool {
+                return $data['mode'] === 'register'
+                    && strpos($data['error'], 'prénom et le nom') !== false;
+            })
+        );
+        $app->expects($this->never())->method('redirect');
+
+        $controller = new AuthController(
+            $app,
+            $this->db,
+            $this->session,
+            new Config(['app' => ['base_url' => '/']])
+        );
+        $controller->register();
+
+        $this->assertSame(0, (int) $this->db->runQuery('SELECT COUNT(*) FROM users')->fetchColumn());
     }
 
     public function testPasswordResetConsumesTokenAndReplacesPasswordHash(): void

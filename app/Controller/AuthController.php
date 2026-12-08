@@ -76,21 +76,41 @@ class AuthController
         }
 
         $email = $this->normalizedEmail($this->postValue('email'));
+        $firstName = trim($this->postValue('first_name'));
+        $lastName = trim($this->postValue('last_name'));
         $password = $this->postValue('password');
         $confirmation = $this->postValue('password_confirmation');
 
+        if (
+            $firstName === ''
+            || $lastName === ''
+            || $this->characterLength($firstName) > 255
+            || $this->characterLength($lastName) > 255
+        ) {
+            $this->render(
+                'register',
+                'Le prénom et le nom sont obligatoires et ne doivent pas dépasser 255 caractères.',
+                null,
+                null,
+                $email,
+                $firstName,
+                $lastName
+            );
+            return;
+        }
+
         if (!$this->isValidEmail($email)) {
-            $this->render('register', 'Veuillez saisir une adresse e-mail valide.', null, null, $email);
+            $this->render('register', 'Veuillez saisir une adresse e-mail valide.', null, null, $email, $firstName, $lastName);
             return;
         }
 
         if (!$this->isValidPassword($password)) {
-            $this->render('register', 'Le mot de passe doit contenir au moins 12 caractères et 72 octets maximum.', null, null, $email);
+            $this->render('register', 'Le mot de passe doit contenir au moins 12 caractères et 72 octets maximum.', null, null, $email, $firstName, $lastName);
             return;
         }
 
         if ($password !== $confirmation) {
-            $this->render('register', 'Les deux mots de passe ne correspondent pas.', null, null, $email);
+            $this->render('register', 'Les deux mots de passe ne correspondent pas.', null, null, $email, $firstName, $lastName);
             return;
         }
 
@@ -100,17 +120,23 @@ class AuthController
         )->fetch(PDO::FETCH_ASSOC);
 
         if (is_array($existing)) {
-            $this->render('register', 'Un compte existe déjà avec cette adresse e-mail.', null, null, $email);
+            $this->render('register', 'Un compte existe déjà avec cette adresse e-mail.', null, null, $email, $firstName, $lastName);
             return;
         }
 
         $passwordHash = password_hash($password, PASSWORD_DEFAULT);
         $this->db->runQuery(
-            'INSERT INTO users (email, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?)',
-            [$email, $passwordHash, gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s')]
+            'INSERT INTO users (first_name, last_name, email, password_hash, created_at, updated_at, role, is_active)
+             VALUES (?, ?, ?, ?, ?, ?, \'client\', 1)',
+            [$firstName, $lastName, $email, $passwordHash, gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s')]
         );
 
-        $this->startAuthenticatedSession($email);
+        $userId = $this->db->lastInsertId();
+        if (!is_string($userId) || preg_match('/^[1-9][0-9]*$/', $userId) !== 1) {
+            throw new RuntimeException('Unable to retrieve the newly created user ID.');
+        }
+
+        $this->startAuthenticatedSession((int) $userId, $email, 'client');
         $this->redirectWithFlash('Compte créé avec succès.');
     }
 
@@ -124,7 +150,7 @@ class AuthController
         $email = $this->normalizedEmail($this->postValue('email'));
         $password = $this->postValue('password');
         $user = $this->db->runQuery(
-            'SELECT id, email, password_hash FROM users WHERE email = ?',
+            'SELECT id, email, password_hash, role FROM users WHERE email = ?',
             [$email]
         )->fetch(PDO::FETCH_ASSOC);
 
@@ -133,7 +159,11 @@ class AuthController
             return;
         }
 
-        $this->startAuthenticatedSession((string) $user['email']);
+        $this->startAuthenticatedSession(
+            (int) $user['id'],
+            (string) $user['email'],
+            (string) $user['role']
+        );
         $this->redirectWithFlash('Vous êtes maintenant connecté.');
     }
 
@@ -246,7 +276,9 @@ class AuthController
         ?string $error = null,
         ?string $notice = null,
         ?string $token = null,
-        string $email = ''
+        string $email = '',
+        string $firstName = '',
+        string $lastName = ''
     ): void {
         if ($notice === null) {
             $notice = $this->takeFlash();
@@ -259,7 +291,10 @@ class AuthController
             'notice' => $notice,
             'token' => $token ?? '',
             'email' => $email,
+            'first_name' => $firstName,
+            'last_name' => $lastName,
             'user_email' => $this->currentUser(),
+            'auth_role' => $this->currentRole(),
         ]);
     }
 
@@ -267,6 +302,12 @@ class AuthController
     {
         $email = $this->session->get('auth_email');
         return is_string($email) ? $email : null;
+    }
+
+    private function currentRole(): ?string
+    {
+        $role = $this->session->get('auth_role');
+        return is_string($role) ? $role : null;
     }
 
     private function ensureCsrfToken(): string
@@ -312,10 +353,17 @@ class AuthController
         return $characterCount >= 12 && strlen($password) <= 72;
     }
 
-    private function startAuthenticatedSession(string $email): void
+    private function characterLength(string $value): int
+    {
+        return function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : strlen($value);
+    }
+
+    private function startAuthenticatedSession(int $userId, string $email, string $role): void
     {
         $this->session->regenerate(true);
+        $this->session->set('auth_user_id', $userId);
         $this->session->set('auth_email', $email);
+        $this->session->set('auth_role', $role);
         $this->session->set('csrf_token', bin2hex(random_bytes(32)));
     }
 

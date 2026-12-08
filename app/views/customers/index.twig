@@ -1,0 +1,85 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Clients · Taxi Brousse{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{{ base_url }}css/customers.css">
+{% endblock %}
+
+{% block body %}
+<main class="customer-page">
+    <section class="customer-card" aria-labelledby="customers-title">
+        <div class="customer-heading">
+            <div>
+                <p class="eyebrow">TAXI BROUSSE · GESTION</p>
+                <h1 id="customers-title">Clients</h1>
+                <p class="customer-intro">Consultez et gérez les clients enregistrés.</p>
+            </div>
+        </div>
+
+        {% if notice %}
+            <div class="message message-success" role="status">{{ notice }}</div>
+        {% endif %}
+        {% if error %}
+            <div class="message message-error" role="alert">{{ error }}</div>
+        {% endif %}
+
+        <form class="customer-search" method="get" action="{{ base_url }}customers">
+            <label for="customer-search">Rechercher un client</label>
+            <div class="customer-search-controls">
+                <input id="customer-search" name="q" type="search" value="{{ search }}" placeholder="Nom, prénom ou adresse e-mail">
+                <button class="button" type="submit">Rechercher</button>
+                {% if search %}
+                    <a class="customer-clear" href="{{ base_url }}customers">Effacer</a>
+                {% endif %}
+            </div>
+        </form>
+
+        {% if customers is empty %}
+            <div class="customer-empty">
+                {% if search %}
+                    <p>Aucun client ne correspond à « {{ search }} ».</p>
+                {% else %}
+                    <p>Aucun client enregistré pour le moment.</p>
+                {% endif %}
+            </div>
+        {% else %}
+            <div class="customer-table-wrap">
+                <table class="customer-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Identifiant</th>
+                            <th scope="col">Nom</th>
+                            <th scope="col">Adresse e-mail</th>
+                            <th scope="col">Inscription</th>
+                            <th scope="col"><span class="visually-hidden">Actions</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for customer in customers %}
+                            <tr>
+                                <td>{{ customer.id }}</td>
+                                <td>{{ customer.first_name }} {{ customer.last_name }}</td>
+                                <td><a href="mailto:{{ customer.email }}">{{ customer.email }}</a></td>
+                                <td>{{ customer.created_at|date('d/m/Y H:i', 'UTC') }}</td>
+                                <td class="customer-actions">
+                                    <a class="button button-secondary" href="{{ base_url }}customers/{{ customer.id }}">Voir les détails</a>
+                                    <a class="button button-secondary" href="{{ base_url }}customers/{{ customer.id }}/edit">Modifier</a>
+                                    <form class="customer-delete-form" method="post" action="{{ base_url }}customers/{{ customer.id }}/delete" data-confirm="Supprimer {{ customer.first_name }} {{ customer.last_name }} ?">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                        <button class="button button-danger" type="submit">Supprimer</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+    <script nonce="{{ csp_nonce }}" src="{{ base_url }}js/customers.js" defer></script>
+{% endblock %}
