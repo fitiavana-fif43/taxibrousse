@@ -65,6 +65,15 @@ class AuthControllerTest extends TestCase
 
     public function testRegistrationStoresOnlyHashedPasswordAndStartsSession(): void
     {
+        $this->db->runQuery(
+            'INSERT INTO users (email, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?)',
+            [
+                'first@example.test',
+                password_hash('another secure password', PASSWORD_DEFAULT),
+                gmdate('Y-m-d H:i:s'),
+                gmdate('Y-m-d H:i:s'),
+            ]
+        );
         $this->session->set('csrf_token', str_repeat('a', 64));
         $previousSessionId = $this->session->id();
         $app = $this->createApp([
@@ -99,6 +108,15 @@ class AuthControllerTest extends TestCase
     public function testLoginStoresUserIdAndRegeneratesSession(): void
     {
         $passwordHash = password_hash('a long secure password', PASSWORD_DEFAULT);
+        $this->db->runQuery(
+            'INSERT INTO users (email, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?)',
+            [
+                'first@example.test',
+                password_hash('another secure password', PASSWORD_DEFAULT),
+                gmdate('Y-m-d H:i:s'),
+                gmdate('Y-m-d H:i:s'),
+            ]
+        );
         $this->db->runQuery(
             'INSERT INTO users (email, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?)',
             ['person@example.test', $passwordHash, gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s')]
