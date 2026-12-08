@@ -1,0 +1,242 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit;
+
+use App\Controller\AuthController;
+use App\Utils\Config;
+use flight\database\SimplePdo;
+use flight\Engine;
+use flight\net\Request;
+use flight\Session;
+use flight\util\Collection;
+use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\TestCase;
+
+class AuthControllerTest extends TestCase
+{
+    /** @var SimplePdo */
+    private $db;
+
+    /** @var Session */
+    private $session;
+
+    /** @var string */
+    private $sessionPath;
+
+    protected function setUp(): void
+    {
+        $this->db = new SimplePdo('sqlite::memory:');
+        $this->db->runQuery(
+            'CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE, password_hash TEXT, created_at TEXT, updated_at TEXT)'
+        );
+        $this->db->runQuery(
+            'CREATE TABLE password_reset_tokens (email TEXT PRIMARY KEY, token_hash TEXT, expires_at TEXT)'
+        );
+
+        $this->sessionPath = sys_get_temp_dir() . '/flight-auth-test-' . bin2hex(random_bytes(8));
+        $this->session = new Session([
+            'test_mode' => true,
+            'test_session_id' => bin2hex(random_bytes(16)),
+            'save_path' => $this->sessionPath,
+            'prefix' => 'test_',
+            'auto_commit' => false,
+        ]);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->session->clear();
+        $this->session->commit();
+        foreach (glob($this->sessionPath . '/test_*') ?: [] as $file) {
+            unlink($file);
+        }
+        rmdir($this->sessionPath);
+    }
+
+    public function testRegistrationStoresOnlyHashedPasswordAndStartsSession(): void
+    {
+        $this->session->set('csrf_token', str_repeat('a', 64));
+        $app = $this->createApp([
+            'email' => '  Example@Example.test ',
+            'password' => 'a long secure password',
+            'password_confirmation' => 'a long secure password',
+            'csrf_token' => str_repeat('a', 64),
+        ]);
+        $app->expects($this->once())->method('redirect')->with('/');
+
+        $controller = new AuthController(
+            $app,
+            $this->db,
+            $this->session,
+            new Config(['app' => ['base_url' => '/']])
+        );
+        $controller->register();
+
+        $user = $this->db->runQuery(
+            'SELECT email, password_hash FROM users WHERE email = ?',
+            ['example@example.test']
+        )->fetch(\PDO::FETCH_ASSOC);
+
+        $this->assertIsArray($user);
+        $this->assertNotSame('a long secure password', $user['password_hash']);
+        $this->assertTrue(password_verify('a long secure password', $user['password_hash']));
+        $this->assertSame('example@example.test', $this->session->get('auth_email'));
+    }
+
+    public function testRegistrationRejectsMissingCsrfToken(): void
+    {
+        $this->session->set('csrf_token', str_repeat('a', 64));
+        $app = $this->createApp([
+            'email' => 'person@example.test',
+            'password' => 'a long secure password',
+            'password_confirmation' => 'a long secure password',
+            'csrf_token' => 'invalid',
+        ]);
+        $app->expects($this->once())->method('render')->with(
+            'auth',
+            $this->callback(static function (array $data): bool {
+                return $data['mode'] === 'register'
+                    && $data['error'] === 'Votre session a expiré. Veuillez réessayer.';
+            })
+        );
+        $app->expects($this->never())->method('redirect');
+
+        $controller = new AuthController(
+            $app,
+            $this->db,
+            $this->session,
+            new Config(['app' => ['base_url' => '/']])
+        );
+        $controller->register();
+
+        $count = $this->db->runQuery('SELECT COUNT(*) FROM users')->fetchColumn();
+        $this->assertSame(0, (int) $count);
+    }
+
+    public function testPasswordResetConsumesTokenAndReplacesPasswordHash(): void
+    {
+        $token = str_repeat('b', 64);
+        $oldHash = password_hash('old secure password', PASSWORD_DEFAULT);
+        $this->db->runQuery(
+            'INSERT INTO users (email, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?)',
+            ['person@example.test', $oldHash, gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s')]
+        );
+        $this->db->runQuery(
+            'INSERT INTO password_reset_tokens (email, token_hash, expires_at) VALUES (?, ?, ?)',
+            ['person@example.test', hash('sha256', $token), gmdate('Y-m-d H:i:s', time() + 3600)]
+        );
+        $this->session->set('csrf_token', str_repeat('a', 64));
+        $this->session->set('auth_email', 'person@example.test');
+        $app = $this->createApp([
+            'csrf_token' => str_repeat('a', 64),
+            'token' => $token,
+            'password' => 'new secure password',
+            'password_confirmation' => 'new secure password',
+        ]);
+        $app->expects($this->once())->method('redirect')->with('/');
+
+        $controller = new AuthController(
+            $app,
+            $this->db,
+            $this->session,
+            new Config(['app' => ['base_url' => '/']])
+        );
+        $controller->resetPassword();
+
+        $user = $this->db->runQuery(
+            'SELECT password_hash FROM users WHERE email = ?',
+            ['person@example.test']
+        )->fetch(\PDO::FETCH_ASSOC);
+        $resetCount = $this->db->runQuery('SELECT COUNT(*) FROM password_reset_tokens')->fetchColumn();
+
+        $this->assertIsArray($user);
+        $this->assertNotSame($oldHash, $user['password_hash']);
+        $this->assertTrue(password_verify('new secure password', $user['password_hash']));
+        $this->assertSame(0, (int) $resetCount);
+        $this->assertNull($this->session->get('auth_email'));
+    }
+
+    public function testPasswordResetRejectsExpiredToken(): void
+    {
+        $token = str_repeat('c', 64);
+        $oldHash = password_hash('old secure password', PASSWORD_DEFAULT);
+        $this->db->runQuery(
+            'INSERT INTO users (email, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?)',
+            ['person@example.test', $oldHash, gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s')]
+        );
+        $this->db->runQuery(
+            'INSERT INTO password_reset_tokens (email, token_hash, expires_at) VALUES (?, ?, ?)',
+            ['person@example.test', hash('sha256', $token), gmdate('Y-m-d H:i:s', time() - 60)]
+        );
+        $this->session->set('csrf_token', str_repeat('a', 64));
+        $app = $this->createApp([
+            'csrf_token' => str_repeat('a', 64),
+            'token' => $token,
+            'password' => 'new secure password',
+            'password_confirmation' => 'new secure password',
+        ]);
+        $app->expects($this->once())->method('render')->with(
+            'auth',
+            $this->callback(static function (array $data): bool {
+                return $data['mode'] === 'reset'
+                    && strpos($data['error'], 'a expiré') !== false
+                    && $data['token'] === '';
+            })
+        );
+        $app->expects($this->never())->method('redirect');
+
+        $controller = new AuthController(
+            $app,
+            $this->db,
+            $this->session,
+            new Config(['app' => ['base_url' => '/']])
+        );
+        $controller->resetPassword();
+
+        $user = $this->db->runQuery(
+            'SELECT password_hash FROM users WHERE email = ?',
+            ['person@example.test']
+        )->fetch(\PDO::FETCH_ASSOC);
+        $this->assertIsArray($user);
+        $this->assertSame($oldHash, $user['password_hash']);
+    }
+
+    /**
+     * @param array<string,string> $postData
+     * @return Engine&MockObject
+     */
+    private function createApp(array $postData): Engine
+    {
+        $request = new Request([
+            'url' => '/',
+            'base' => '',
+            'method' => 'POST',
+            'referrer' => '',
+            'ip' => '127.0.0.1',
+            'ajax' => false,
+            'scheme' => 'https',
+            'user_agent' => '',
+            'type' => 'application/x-www-form-urlencoded',
+            'length' => 0,
+            'query' => new Collection([]),
+            'data' => new Collection($postData),
+            'cookies' => new Collection([]),
+            'files' => new Collection([]),
+            'secure' => true,
+            'accept' => 'text/html',
+            'proxy_ip' => '',
+            'host' => 'example.test',
+            'servername' => 'example.test',
+        ]);
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['request', 'render', 'redirect'])
+            ->getMock();
+        $app->method('request')->willReturn($request);
+
+        return $app;
+    }
+}

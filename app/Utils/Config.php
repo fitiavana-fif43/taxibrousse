@@ -33,6 +33,8 @@ final class Config
         'DB_USERNAME' => 'database.user',
         'DB_PASSWORD' => 'database.password',
         'DB_SQLITE_PATH' => 'database.file_path',
+        'AUTH_FROM_EMAIL' => 'auth.from_email',
+        'AUTH_PUBLIC_URL' => 'auth.public_url',
     ];
 
     /**

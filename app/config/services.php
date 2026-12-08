@@ -95,6 +95,15 @@ $app->map('render', function (string $template, array $data = []) use ($app, $tw
 // ---------------------------------------------------------------------------
 // Session (flightphp/session)
 // ---------------------------------------------------------------------------
+$isDevelopment = $config->env() === 'development';
+if (session_status() === PHP_SESSION_NONE) {
+    session_set_cookie_params([
+        'httponly' => true,
+        'secure' => !$isDevelopment,
+        'samesite' => 'Lax',
+    ]);
+}
+
 $sessionOptions = [
     'prefix' => (string) $config->get('session.prefix', 'flight_sess_'),
     'auto_commit' => true,

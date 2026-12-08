@@ -46,14 +46,17 @@ That step copies `config_sample.php` → `config.php`, `.env.example` → `.env`
 ## Quick start
 
 ```bash
-# Optional: edit .env or app/config/config.php
-composer start
-# → http://localhost:8000
+# If needed, create local config files from the samples
+cp app/config/config_sample.php app/config/config.php
+cp .env.example .env
 
-# Sample data (posts table + ActiveRecord example)
+# Configure the database, and set AUTH_FROM_EMAIL / AUTH_PUBLIC_URL for reset emails
 php runway migrate
-# → http://localhost:8000/posts
-# → http://localhost:8000/api/posts
+# → creates the users and password reset tables
+
+# Ensure PHP mail delivery is available, then start the app
+composer start
+# → http://localhost:8000 (authentication)
 ```
 
 ### Docker

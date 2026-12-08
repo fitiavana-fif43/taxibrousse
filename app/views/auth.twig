@@ -1,0 +1,106 @@
+{% extends 'layout.twig' %}
+
+{% block title %}
+    {% if mode == 'register' %}Créer un compte
+    {% elseif mode == 'forgot' %}Mot de passe oublié
+    {% elseif mode == 'reset' %}Nouveau mot de passe
+    {% elseif mode == 'authenticated' %}Session ouverte
+    {% else %}Connexion{% endif %} · Taxi Brousse
+{% endblock %}
+
+{% block body %}
+<main class="auth-page">
+    <section class="auth-card" aria-labelledby="auth-title">
+        <div class="brand-mark" aria-hidden="true"><span>TB</span></div>
+        <p class="eyebrow">TAXI BROUSSE</p>
+
+        {% if mode == 'register' %}
+            <h1 id="auth-title">Créer votre compte</h1>
+            <p class="intro">Rejoignez-nous en quelques instants.</p>
+        {% elseif mode == 'forgot' %}
+            <h1 id="auth-title">Mot de passe oublié ?</h1>
+            <p class="intro">Indiquez votre adresse e-mail pour recevoir un lien de réinitialisation.</p>
+        {% elseif mode == 'reset' %}
+            <h1 id="auth-title">Choisissez un nouveau mot de passe</h1>
+            <p class="intro">Votre nouveau mot de passe doit contenir au moins 12 caractères.</p>
+        {% elseif mode == 'authenticated' %}
+            <h1 id="auth-title">Vous êtes connecté</h1>
+            <p class="intro">Session ouverte pour <strong>{{ user_email }}</strong>.</p>
+        {% else %}
+            <h1 id="auth-title">Ravi de vous revoir</h1>
+            <p class="intro">Connectez-vous pour continuer.</p>
+        {% endif %}
+
+        {% if error %}
+            <div class="message message-error" role="alert">{{ error }}</div>
+        {% endif %}
+        {% if notice %}
+            <div class="message message-success" role="status">{{ notice }}</div>
+        {% endif %}
+
+        {% if mode == 'authenticated' %}
+            <form method="post" action="{{ base_url }}logout">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button class="button button-secondary" type="submit">Se déconnecter</button>
+            </form>
+        {% elseif mode == 'register' %}
+            <form method="post" action="{{ base_url }}register">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <label for="email">Adresse e-mail</label>
+                <input id="email" name="email" type="email" value="{{ email }}" autocomplete="email" maxlength="254" required>
+                <label for="password">Mot de passe</label>
+                <input id="password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+                <label for="password_confirmation">Confirmer le mot de passe</label>
+                <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+                <button class="button" type="submit">Créer mon compte</button>
+            </form>
+        {% elseif mode == 'forgot' %}
+            <form method="post" action="{{ base_url }}forgot-password">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <label for="email">Adresse e-mail</label>
+                <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required>
+                <button class="button" type="submit">Envoyer le lien</button>
+            </form>
+        {% elseif mode == 'reset' %}
+            {% if token %}
+                <form method="post" action="{{ base_url }}reset-password">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="token" value="{{ token }}">
+                    <label for="password">Nouveau mot de passe</label>
+                    <input id="password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+                    <label for="password_confirmation">Confirmer le mot de passe</label>
+                    <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+                    <button class="button" type="submit">Réinitialiser le mot de passe</button>
+                </form>
+            {% else %}
+                <p class="message message-error">Le lien de réinitialisation est manquant ou invalide.</p>
+            {% endif %}
+        {% else %}
+            <form method="post" action="{{ base_url }}login">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <label for="email">Adresse e-mail</label>
+                <input id="email" name="email" type="email" value="{{ email }}" autocomplete="email" maxlength="254" required>
+                <label for="password">Mot de passe</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" required>
+                <div class="form-meta">
+                    <a href="{{ base_url }}forgot-password">Mot de passe oublié ?</a>
+                </div>
+                <button class="button" type="submit">Se connecter</button>
+            </form>
+        {% endif %}
+
+        {% if mode != 'authenticated' %}
+            <div class="auth-footer">
+                {% if mode == 'register' %}
+                    Déjà inscrit·e ? <a href="{{ base_url }}login">Se connecter</a>
+                {% elseif mode == 'forgot' or mode == 'reset' %}
+                    <a href="{{ base_url }}login">Retour à la connexion</a>
+                {% else %}
+                    Pas encore de compte ? <a href="{{ base_url }}register">Créer un compte</a>
+                {% endif %}
+            </div>
+        {% endif %}
+    </section>
+    <p class="page-note">Votre compte et vos informations restent protégés.</p>
+</main>
+{% endblock %}

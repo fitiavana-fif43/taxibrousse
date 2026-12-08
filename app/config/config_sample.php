@@ -37,6 +37,11 @@ return [
         // null = system temp /flight_sessions (see flightphp/session docs)
         'save_path' => null,
     ],
+    'auth' => [
+        // Set both values to your real domain before enabling password resets.
+        'from_email' => '',
+        'public_url' => '',
+    ],
     'runway' => [
         'index_root' => 'public/index.php',
         'app_root' => 'app/',

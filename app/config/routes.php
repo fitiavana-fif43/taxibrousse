@@ -8,23 +8,19 @@
  * @var \App\Utils\Config $config
  */
 
-use App\Controller\HomeController;
-use App\Controller\PostController;
+use App\Controller\AuthController;
 use App\Middleware\SecurityHeadersMiddleware;
-use App\Utils\DatabaseFactory;
 use flight\net\Router;
 
-$router->group('', function (Router $router) use ($config) {
-    $router->get('/', [HomeController::class, 'index']);
-
-    // Posts demo requires SimplePdo (PostController). Skip when DB is disabled.
-    if (DatabaseFactory::isEnabled($config)) {
-        $router->get('/posts', [PostController::class, 'index']);
-        $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
-
-        $router->group('/api', function (Router $router) {
-            $router->get('/posts', [PostController::class, 'apiIndex']);
-            $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);
-        });
-    }
+$router->group('', function (Router $router) {
+    $router->get('/', [AuthController::class, 'index']);
+    $router->get('/login', [AuthController::class, 'loginPage']);
+    $router->post('/login', [AuthController::class, 'login']);
+    $router->get('/register', [AuthController::class, 'registerPage']);
+    $router->post('/register', [AuthController::class, 'register']);
+    $router->post('/logout', [AuthController::class, 'logout']);
+    $router->get('/forgot-password', [AuthController::class, 'forgotPasswordPage']);
+    $router->post('/forgot-password', [AuthController::class, 'requestPasswordReset']);
+    $router->get('/reset-password', [AuthController::class, 'resetPasswordPage']);
+    $router->post('/reset-password', [AuthController::class, 'resetPassword']);
 }, [SecurityHeadersMiddleware::class]);
