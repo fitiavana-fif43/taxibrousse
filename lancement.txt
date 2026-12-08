@@ -1,0 +1,95 @@
+GUIDE DE LANCEMENT — AUTHENTIFICATION FLIGHTPHP
+
+IMPORTANT
+Ce projet PHP ne se compile pas comme un programme Java ou C. Il se lance
+avec PHP et Composer. Il n'y a pas de commande « compiler » ni de build
+frontend à exécuter.
+
+PRÉREQUIS
+- PHP en ligne de commande (PHP 8.x recommandé)
+- Composer
+- Extensions PHP PDO et PDO_SQLite activées
+- Une connexion Internet pour télécharger les dépendances Composer
+
+ÉTAPES (à exécuter depuis la racine du projet taxibrousse)
+
+1. Installer les dépendances
+
+    composer install
+
+2. Créer les fichiers de configuration locaux s'ils n'existent pas déjà
+
+Linux / macOS :
+
+    cp -n app/config/config_sample.php app/config/config.php
+    cp -n .env.example .env
+
+Windows PowerShell :
+
+    if (!(Test-Path app/config/config.php)) { Copy-Item app/config/config_sample.php app/config/config.php }
+    if (!(Test-Path .env)) { Copy-Item .env.example .env }
+
+Ne remplacez pas un fichier config.php ou .env qui contient déjà vos
+paramètres personnels.
+
+3. Vérifier la configuration de la base
+
+La configuration par défaut utilise SQLite. Dans .env, laissez :
+
+    DB_DRIVER=sqlite
+
+La base SQLite sera créée dans le projet par les migrations. Il n'est pas
+nécessaire d'installer MySQL pour lancer les écrans d'authentification.
+
+4. Créer les tables
+
+    php runway migrate
+
+Cette commande applique les migrations, dont les tables users et
+password_reset_tokens.
+
+5. Démarrer le serveur de développement
+
+    composer start
+
+Puis ouvrir cette adresse dans un navigateu :
+
+    http://localhost:8000
+
+Pour arrêter le serveur, revenir dans le terminal et faire Ctrl+C.
+
+PARCOURS D'AUTHENTIFICATION
+- La page de connexion est à http://localhost:8000/ ou /login.
+- Pour créer un compte, utiliser le lien « Créer un compte » ou /register.
+- Après inscription, l'utilisateur peut se déconnecter depuis l'écran de
+  session ouverte.
+- « Mot de passe oublié » permet de demander un lien de réinitialisation.
+
+CONFIGURER L'ENVOI DES COURRIELS DE RÉINITIALISATION
+
+L'inscription et la connexion fonctionnent sans service de courriel. Pour
+que la réinitialisation envoie réellement un lien, configurer dans .env :
+
+    AUTH_FROM_EMAIL=adresse-expediteur@votre-domaine.tld
+    AUTH_PUBLIC_URL=http://localhost:8000
+
+En production, AUTH_PUBLIC_URL doit être l'URL HTTPS publique du site, par
+exemple https://votre-domaine.tld. Il faut également que PHP mail() soit
+configuré pour envoyer les courriels. Le lien de réinitialisation est à
+usage unique et expire après une heure.
+
+TESTS
+
+Pour lancer les tests automatisés :
+
+    composer test
+
+Dans l'état actuel du dépôt, ces tests passent. La commande :
+
+    composer analyse
+
+peut toutefois signaler huit anciennes annotations PHPStan de type
+Engine<object> dans HomeController.php, PostController.php,
+SecurityHeadersMiddleware.php, app/config/routes.php et
+app/config/services.php. Le code d'authentification ajouté passe l'analyse
+PHPStan ciblée.
