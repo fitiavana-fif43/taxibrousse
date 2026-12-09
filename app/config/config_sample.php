@@ -29,6 +29,8 @@ return [
         'dbname' => '',
         'user' => '',
         'password' => '',
+        // Optional CA bundle for TLS when connecting to a hosted MySQL database.
+        'ssl_ca' => '',
         'file_path' => __DIR__ . '/../../database.sqlite',
         'charset' => 'utf8mb4',
     ],

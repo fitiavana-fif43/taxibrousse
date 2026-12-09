@@ -73,6 +73,11 @@ INSERT INTO _migrations (name, applied_at) VALUES
     ('20240803000000_create_posts.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     ('20261208000000_create_auth_tables.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     ('20261208104400_add_user_roles_and_status.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-    ('20261208141000_add_user_names_and_customer_roles.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+    ('20261208141000_add_user_names_and_customer_roles.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    ('20261208141100_create_categories_products.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    ('20261208141400_add_user_roles.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    ('20261208141500_normalize_user_roles.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    ('20261209100000_create_trips_and_reservations.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    ('20261209100100_add_user_phone.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
 
 COMMIT;

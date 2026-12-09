@@ -1,0 +1,68 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Gestion des trajets · Taxi Brousse{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{{ base_url }}css/admin-trips.css">
+{% endblock %}
+
+{% block body %}
+<main class="admin-trips-page">
+    <header class="admin-trips-heading">
+        <div>
+            <p class="eyebrow">ADMINISTRATION</p>
+            <h1>Gestion des trajets</h1>
+            <p>Les trajets publiés apparaissent sur l’espace client.</p>
+        </div>
+        <a class="admin-trip-button" href="{{ base_url }}admin/trajets/new">Ajouter un trajet</a>
+    </header>
+
+    {% if notice %}
+        <p class="message message-success" role="status">{{ notice }}</p>
+    {% endif %}
+    {% if error %}
+        <p class="message message-error" role="alert">{{ error }}</p>
+    {% endif %}
+
+    {% if trips is empty %}
+        <p class="admin-trips-empty">Aucun trajet enregistré. Ajoutez un trajet pour le rendre visible aux clients.</p>
+    {% else %}
+        <div class="admin-trips-table-wrap">
+            <table class="admin-trips-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Départ</th>
+                        <th scope="col">Destination</th>
+                        <th scope="col">Horaire</th>
+                        <th scope="col">Tarif</th>
+                        <th scope="col">Places</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for trip in trips %}
+                        <tr>
+                            <td>{{ trip.origin }}</td>
+                            <td>{{ trip.destination }}</td>
+                            <td>{{ trip.departure_at|date('d/m/Y H:i') }}</td>
+                            <td>{{ trip.price|number_format(0, ',', ' ') }} Ar</td>
+                            <td>{{ trip.seats_available }} / {{ trip.capacity }} disponibles ({{ trip.reserved_seats }} réservées)</td>
+                            <td class="admin-trip-actions">
+                                <a href="{{ base_url }}admin/trajets/{{ trip.id }}/edit">Modifier</a>
+                                <form method="post" action="{{ base_url }}admin/trajets/{{ trip.id }}/delete" data-confirm="Supprimer ce trajet ? Les trajets déjà réservés ne peuvent pas être supprimés.">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <button type="submit">Supprimer</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</main>
+{% endblock %}
+
+{% block scripts %}
+    <script nonce="{{ csp_nonce }}" src="{{ base_url }}js/customers.js" defer></script>
+{% endblock %}

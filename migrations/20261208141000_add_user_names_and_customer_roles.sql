@@ -7,7 +7,7 @@ CREATE TABLE users_new (
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
     role TEXT NOT NULL DEFAULT 'client'
-        CHECK (role IN ('client', 'admin')),
+        CHECK (role IN ('client', 'user', 'manager', 'admin')),
     is_active INTEGER NOT NULL DEFAULT 1
         CHECK (is_active IN (0, 1))
 );
@@ -33,7 +33,10 @@ SELECT
     updated_at,
     CASE role
         WHEN 'administrator' THEN 'admin'
-        ELSE 'client'
+        WHEN 'admin' THEN 'admin'
+        WHEN 'manager' THEN 'manager'
+        WHEN 'client' THEN 'client'
+        ELSE 'user'
     END,
     is_active
 FROM users;

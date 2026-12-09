@@ -10,12 +10,18 @@
         <p>Consultez les trajets proposés et trouvez un départ qui vous convient.</p>
         <a class="client-button" href="{{ base_url }}trajets">Voir les trajets disponibles</a>
     </div>
-    <div class="hero-route-card" aria-label="Exemple de trajet">
-        <span class="route-label">À L’AFFICHE · EXEMPLE</span>
-        <strong>Antananarivo</strong>
-        <span class="route-line" aria-hidden="true"></span>
-        <strong>Toamasina</strong>
-        <span class="route-card-note">Départs et tarifs fictifs</span>
+    <div class="hero-route-card" aria-label="Prochain départ">
+        {% if trajets %}
+            <span class="route-label">PROCHAIN DÉPART</span>
+            <strong>{{ trajets[0].origin }}</strong>
+            <span class="route-line" aria-hidden="true"></span>
+            <strong>{{ trajets[0].destination }}</strong>
+            <span class="route-card-note">{{ trajets[0].departure_at|date('d/m/Y à H:i') }}</span>
+        {% else %}
+            <span class="route-label">PROCHAIN DÉPART</span>
+            <strong>Aucun trajet programmé</strong>
+            <span class="route-card-note">Revenez consulter les disponibilités.</span>
+        {% endif %}
     </div>
 </section>
 
@@ -31,14 +37,16 @@
     <div class="trip-grid">
         {% for trajet in trajets %}
             <article class="trip-card">
-                <p class="route-label">TRAJET DÉMO</p>
+                <p class="route-label">TRAJET DISPONIBLE</p>
                 <h3>{{ trajet.origin }} <span aria-hidden="true">→</span> {{ trajet.destination }}</h3>
-                <p>{{ trajet.date|date('d/m/Y') }} · Départ {{ trajet.departure_time }}</p>
+                <p>{{ trajet.departure_at|date('d/m/Y') }} · Départ {{ trajet.departure_at|date('H:i') }}</p>
                 <div class="trip-card-footer">
                     <strong>{{ trajet.price|number_format(0, ',', ' ') }} Ar</strong>
                     <a href="{{ base_url }}trajets/{{ trajet.id }}">Détails</a>
                 </div>
             </article>
+        {% else %}
+            <p class="empty-state">Aucun trajet disponible pour le moment.</p>
         {% endfor %}
     </div>
 </section>

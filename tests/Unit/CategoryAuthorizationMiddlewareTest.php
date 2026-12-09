@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Middleware\AuthenticatedUserMiddleware;
+use App\Middleware\ClientMiddleware;
 use App\Middleware\ManagerMiddleware;
 use App\Utils\Config;
 use flight\database\SimplePdo;
@@ -33,16 +34,21 @@ class CategoryAuthorizationMiddlewareTest extends TestCase
             "CREATE TABLE users (
                 id INTEGER PRIMARY KEY,
                 email TEXT NOT NULL UNIQUE,
-                role TEXT NOT NULL CHECK (role IN ('user', 'manager'))
+                role TEXT NOT NULL CHECK (role IN ('client', 'user', 'manager')),
+                is_active INTEGER NOT NULL DEFAULT 1
             )"
         );
         $this->db->runQuery(
-            'INSERT INTO users (id, email, role) VALUES (?, ?, ?)',
+            'INSERT INTO users (id, email, role, is_active) VALUES (?, ?, ?, 1)',
             [1, 'user@example.test', 'user']
         );
         $this->db->runQuery(
-            'INSERT INTO users (id, email, role) VALUES (?, ?, ?)',
+            'INSERT INTO users (id, email, role, is_active) VALUES (?, ?, ?, 1)',
             [2, 'manager@example.test', 'manager']
+        );
+        $this->db->runQuery(
+            'INSERT INTO users (id, email, role, is_active) VALUES (?, ?, ?, 1)',
+            [3, 'client@example.test', 'client']
         );
 
         $this->sessionPath = sys_get_temp_dir() . '/flight-role-test-' . bin2hex(random_bytes(8));
@@ -78,6 +84,28 @@ class CategoryAuthorizationMiddlewareTest extends TestCase
         $this->assertSame('user', $this->session->get('auth_role'));
     }
 
+    public function testClientMayAccessAuthenticatedClientRoutes(): void
+    {
+        $this->session->set('auth_email', 'client@example.test');
+        $app = $this->createApp('GET');
+        $app->expects($this->never())->method('redirect');
+
+        $this->createAuthenticatedMiddleware($app)->before([]);
+
+        $this->assertSame('client', $this->session->get('auth_role'));
+    }
+
+    public function testEmployeeCannotAccessClientOnlyRoutes(): void
+    {
+        $this->session->set('auth_email', 'user@example.test');
+        $app = $this->createApp('GET');
+        $app->expects($this->once())
+            ->method('halt')
+            ->with(403, 'Cette page est réservée aux clients.');
+
+        $this->createClientMiddleware($app)->before([]);
+    }
+
     public function testUnauthenticatedUserIsRedirectedToLogin(): void
     {
         $app = $this->createApp('GET');
@@ -97,6 +125,21 @@ class CategoryAuthorizationMiddlewareTest extends TestCase
 
         $this->assertNull($this->session->get('auth_email'));
         $this->assertIsString($this->session->get('csrf_token'));
+    }
+
+    public function testDisabledUserSessionIsClearedAndRedirectedToLogin(): void
+    {
+        $this->db->runQuery('UPDATE users SET is_active = 0 WHERE id = 1');
+        $this->session->set('auth_email', 'user@example.test');
+        $this->session->set('csrf_token', str_repeat('a', 64));
+        $app = $this->createApp('GET');
+        $app->expects($this->once())->method('redirect')->with('/login');
+
+        $this->createAuthenticatedMiddleware($app)->before([]);
+
+        $this->assertNull($this->session->get('auth_email'));
+        $this->assertIsString($this->session->get('csrf_token'));
+        $this->assertNotSame(str_repeat('a', 64), $this->session->get('csrf_token'));
     }
 
     public function testManagerMayAccessMutationRoutes(): void
@@ -170,6 +213,16 @@ class CategoryAuthorizationMiddlewareTest extends TestCase
     private function createManagerMiddleware(Engine $app): ManagerMiddleware
     {
         return new ManagerMiddleware(
+            $app,
+            $this->db,
+            $this->session,
+            new Config(['app' => ['base_url' => '/']])
+        );
+    }
+
+    private function createClientMiddleware(Engine $app): ClientMiddleware
+    {
+        return new ClientMiddleware(
             $app,
             $this->db,
             $this->session,

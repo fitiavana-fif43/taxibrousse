@@ -7,25 +7,27 @@
     <a class="back-link" href="{{ base_url }}trajets/{{ trajet.id }}">← Retour au trajet</a>
     <div class="booking-layout">
         <div class="detail-card">
-            <p class="eyebrow">RÉSERVATION · APERÇU</p>
+            <p class="eyebrow">RÉSERVATION</p>
             <h1 id="booking-title">Votre réservation</h1>
             <p class="booking-route">{{ trajet.origin }} <span aria-hidden="true">→</span> {{ trajet.destination }}</p>
-            <p>{{ trajet.date|date('d/m/Y') }} · Départ à {{ trajet.departure_time }}</p>
-            <p>Tarif de démonstration : <strong>{{ trajet.price|number_format(0, ',', ' ') }} Ar</strong> par personne</p>
+            <p>{{ trajet.departure_at|date('d/m/Y') }} · Départ à {{ trajet.departure_at|date('H:i') }}</p>
+            <p>Tarif : <strong>{{ trajet.price|number_format(0, ',', ' ') }} Ar</strong> par personne</p>
         </div>
         <div class="detail-card">
             <h2>Choisir les places</h2>
-            <label for="seat-count">Nombre de places</label>
-            <select id="seat-count" disabled>
-                <option>1 place</option>
-                <option>2 places</option>
-                <option>3 places</option>
-            </select>
-            <label for="booking-name">Nom du passager</label>
-            <input id="booking-name" type="text" placeholder="Nom du passager" disabled>
-            <button class="client-button" type="button" disabled>Confirmer (bientôt disponible)</button>
-            <p class="form-hint">Cette maquette ne crée ni ne sauvegarde de réservation.</p>
-            <a href="{{ base_url }}login">Se connecter</a> · <a href="{{ base_url }}register">Créer un compte</a>
+            {% if error %}
+                <p class="message message-error" role="alert">{{ error }}</p>
+            {% endif %}
+            {% if notice %}
+                <p class="message message-success" role="status">{{ notice }}</p>
+            {% endif %}
+            <form method="post" action="{{ base_url }}reservation/{{ trajet.id }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="request_token" value="{{ request_token }}">
+                <label for="seat-count">Nombre de places disponibles : {{ trajet.seats_available }}</label>
+                <input id="seat-count" name="seats" type="number" min="1" max="{{ trajet.seats_available }}" value="{{ seats|default(1) }}" required>
+                <button class="client-button" type="submit">Confirmer ma réservation</button>
+            </form>
         </div>
     </div>
 </section>

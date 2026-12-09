@@ -4,29 +4,45 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Utils\CsrfToken;
+use flight\database\SimplePdo;
 use flight\Engine;
+use flight\Session;
+use PDO;
 
 class ClientPagesController
 {
     /** @var Engine */
     private $app;
 
-    public function __construct(Engine $app)
+    /** @var SimplePdo */
+    private $db;
+
+    /** @var Session */
+    private $session;
+
+    public function __construct(Engine $app, SimplePdo $db, Session $session)
     {
         $this->app = $app;
+        $this->db = $db;
+        $this->session = $session;
     }
 
     public function home(): void
     {
         $this->app->render('home', [
-            'trajets' => $this->demoTrips(),
+            'trajets' => $this->availableTrips(3),
+            'auth_role' => $this->currentRole(),
+            'csrf_token' => CsrfToken::ensure($this->session),
         ]);
     }
 
     public function trips(): void
     {
         $this->app->render('trajets', [
-            'trajets' => $this->demoTrips(),
+            'trajets' => $this->availableTrips(),
+            'auth_role' => $this->currentRole(),
+            'csrf_token' => CsrfToken::ensure($this->session),
         ]);
     }
 
@@ -43,6 +59,8 @@ class ClientPagesController
 
         $this->app->render('trajet-details', [
             'trajet' => $trajet,
+            'auth_role' => $this->currentRole(),
+            'csrf_token' => CsrfToken::ensure($this->session),
         ]);
     }
 
@@ -57,52 +75,36 @@ class ClientPagesController
             return;
         }
 
+        $error = null;
+        if ((int) $trajet['seats_available'] < 1 || (string) $trajet['departure_at'] < date('Y-m-d H:i:s')) {
+            $error = 'Ce trajet n’est plus disponible à la réservation.';
+        }
+
         $this->app->render('reservation', [
             'trajet' => $trajet,
+            'csrf_token' => CsrfToken::ensure($this->session),
+            'request_token' => bin2hex(random_bytes(32)),
+            'error' => $error,
+            'auth_role' => $this->currentRole(),
         ]);
     }
 
-    public function reservations(): void
+    /**
+     * @param int|null $limit
+     * @return array<int,array<string,mixed>>
+     */
+    private function availableTrips(?int $limit = null): array
     {
-        $trajets = $this->demoTrips();
-        $this->app->render('mes-reservations', [
-            'reservations' => [
-                [
-                    'reference' => 'DEMO-001',
-                    'statut' => 'Confirmée (exemple)',
-                    'places' => 2,
-                    'trajet' => $trajets[0],
-                ],
-            ],
-        ]);
-    }
+        $sql = 'SELECT id, origin, destination, departure_at, arrival_at, operator_name,
+                       vehicle_name, price, capacity, seats_available
+                FROM trips
+                WHERE departure_at >= ? AND seats_available > 0
+                ORDER BY departure_at ASC';
+        if ($limit !== null) {
+            $sql .= ' LIMIT ' . $limit;
+        }
 
-    public function profile(): void
-    {
-        $this->app->render('profil', [
-            'profil' => [
-                'first_name' => 'Client',
-                'last_name' => 'Démo',
-                'email' => 'client@example.test',
-                'phone' => '',
-            ],
-        ]);
-    }
-
-    public function history(): void
-    {
-        $this->app->render('historique', [
-            'reservations' => [
-                [
-                    'reference' => 'DEMO-000',
-                    'origin' => 'Antananarivo',
-                    'destination' => 'Antsirabe',
-                    'date' => '2026-11-15',
-                    'places' => 1,
-                    'statut' => 'Terminée (exemple)',
-                ],
-            ],
-        ]);
+        return $this->db->runQuery($sql, [date('Y-m-d H:i:s')])->fetchAll(PDO::FETCH_ASSOC);
     }
 
     /**
@@ -120,60 +122,20 @@ class ClientPagesController
             return null;
         }
 
-        foreach ($this->demoTrips() as $trip) {
-            if ($trip['id'] === $tripId) {
-                return $trip;
-            }
-        }
+        $trip = $this->db->runQuery(
+            'SELECT id, origin, destination, departure_at, arrival_at, operator_name,
+                    vehicle_name, price, capacity, seats_available
+             FROM trips
+             WHERE id = ?',
+            [$tripId]
+        )->fetch(PDO::FETCH_ASSOC);
 
-        return null;
+        return is_array($trip) ? $trip : null;
     }
 
-    /**
-     * @return array<int,array<string,mixed>>
-     */
-    private function demoTrips(): array
+    private function currentRole(): ?string
     {
-        return [
-            [
-                'id' => 1,
-                'origin' => 'Antananarivo',
-                'destination' => 'Toamasina',
-                'date' => '2026-12-12',
-                'departure_time' => '07:30',
-                'arrival_time' => '14:00',
-                'duration' => '6 h 30',
-                'price' => 45000,
-                'seats_available' => 8,
-                'operator' => 'Coopérative Démo',
-                'vehicle' => 'Minibus (exemple)',
-            ],
-            [
-                'id' => 2,
-                'origin' => 'Antananarivo',
-                'destination' => 'Fianarantsoa',
-                'date' => '2026-12-13',
-                'departure_time' => '06:00',
-                'arrival_time' => '13:30',
-                'duration' => '7 h 30',
-                'price' => 55000,
-                'seats_available' => 4,
-                'operator' => 'Coopérative Démo',
-                'vehicle' => 'Minibus (exemple)',
-            ],
-            [
-                'id' => 3,
-                'origin' => 'Antananarivo',
-                'destination' => 'Mahajanga',
-                'date' => '2026-12-14',
-                'departure_time' => '05:30',
-                'arrival_time' => '16:00',
-                'duration' => '10 h 30',
-                'price' => 60000,
-                'seats_available' => 3,
-                'operator' => 'Coopérative Démo',
-                'vehicle' => 'Minibus (exemple)',
-            ],
-        ];
+        $role = $this->session->get('auth_role');
+        return is_string($role) ? $role : null;
     }
 }
