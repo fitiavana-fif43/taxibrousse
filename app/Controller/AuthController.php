@@ -150,11 +150,15 @@ class AuthController
         $email = $this->normalizedEmail($this->postValue('email'));
         $password = $this->postValue('password');
         $user = $this->db->runQuery(
-            'SELECT id, email, password_hash, role FROM users WHERE email = ?',
+            'SELECT id, email, password_hash, role, is_active FROM users WHERE email = ?',
             [$email]
         )->fetch(PDO::FETCH_ASSOC);
 
-        if (!is_array($user) || !password_verify($password, (string) $user['password_hash'])) {
+        if (
+            !is_array($user)
+            || (int) $user['is_active'] !== 1
+            || !password_verify($password, (string) $user['password_hash'])
+        ) {
             $this->render('login', 'Adresse e-mail ou mot de passe incorrect.', null, null, $email);
             return;
         }

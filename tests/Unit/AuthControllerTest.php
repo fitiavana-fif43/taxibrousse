@@ -37,7 +37,7 @@ class AuthControllerTest extends TestCase
                 password_hash TEXT NOT NULL,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
-                role TEXT NOT NULL DEFAULT \'user\' CHECK (role IN (\'user\', \'manager\')),
+                role TEXT NOT NULL DEFAULT \'client\' CHECK (role IN (\'client\', \'admin\')),
                 is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1))
             )'
         );
@@ -104,12 +104,12 @@ class AuthControllerTest extends TestCase
         $this->assertIsArray($user);
         $this->assertSame('Example', $user['first_name']);
         $this->assertSame('Person', $user['last_name']);
-        $this->assertSame('user', $user['role']);
+        $this->assertSame('client', $user['role']);
         $this->assertNotSame('a long secure password', $user['password_hash']);
         $this->assertTrue(password_verify('a long secure password', $user['password_hash']));
         $this->assertSame((int) $user['id'], $this->session->get('auth_user_id'));
         $this->assertSame('example@example.test', $this->session->get('auth_email'));
-        $this->assertSame('user', $this->session->get('auth_role'));
+        $this->assertSame('client', $this->session->get('auth_role'));
         $this->assertNotSame($previousSessionId, $this->session->id());
     }
 
@@ -126,8 +126,8 @@ class AuthControllerTest extends TestCase
             ]
         );
         $this->db->runQuery(
-            'INSERT INTO users (email, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?)',
-            ['person@example.test', $passwordHash, gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s')]
+            'INSERT INTO users (email, password_hash, created_at, updated_at, role) VALUES (?, ?, ?, ?, ?)',
+            ['person@example.test', $passwordHash, gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s'), 'admin']
         );
         $userId = (int) $this->db->lastInsertId();
         $this->session->set('csrf_token', str_repeat('a', 64));
@@ -149,7 +149,7 @@ class AuthControllerTest extends TestCase
 
         $this->assertSame($userId, $this->session->get('auth_user_id'));
         $this->assertSame('person@example.test', $this->session->get('auth_email'));
-        $this->assertSame('user', $this->session->get('auth_role'));
+        $this->assertSame('admin', $this->session->get('auth_role'));
         $this->assertNotSame($previousSessionId, $this->session->id());
     }
 
@@ -191,7 +191,7 @@ class AuthControllerTest extends TestCase
     {
         $this->session->set('auth_user_id', 17);
         $this->session->set('auth_email', 'person@example.test');
-        $this->session->set('auth_role', 'user');
+        $this->session->set('auth_role', 'client');
         $this->session->set('csrf_token', str_repeat('a', 64));
         $previousSessionId = $this->session->id();
         $app = $this->createApp([
