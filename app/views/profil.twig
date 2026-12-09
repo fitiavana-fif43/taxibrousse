@@ -1,0 +1,25 @@
+{% extends 'client/layout.twig' %}
+
+{% block title %}Mon profil · Taxi Brousse{% endblock %}
+
+{% block client_content %}
+<section class="client-section" aria-labelledby="profile-title">
+    <div class="page-heading">
+        <p class="eyebrow">VOTRE ESPACE</p>
+        <h1 id="profile-title">Mon profil</h1>
+        <p>Exemple de formulaire de profil; les changements ne sont pas enregistrés.</p>
+    </div>
+
+    <div class="detail-card profile-card">
+        <label for="first-name">Prénom</label>
+        <input id="first-name" type="text" value="{{ profil.first_name }}" readonly>
+        <label for="last-name">Nom</label>
+        <input id="last-name" type="text" value="{{ profil.last_name }}" readonly>
+        <label for="profile-email">Adresse e-mail</label>
+        <input id="profile-email" type="email" value="{{ profil.email }}" readonly>
+        <label for="phone">Téléphone</label>
+        <input id="phone" type="tel" value="{{ profil.phone }}" placeholder="Non renseigné" readonly>
+        <button class="client-button" type="button" disabled>Modifier mon profil (bientôt disponible)</button>
+    </div>
+</section>
+{% endblock %}

@@ -168,7 +168,7 @@ class AuthControllerTest extends TestCase
             'csrf_token' => str_repeat('a', 64),
         ]);
         $app->expects($this->once())->method('render')->with(
-            'auth',
+            'login',
             $this->callback(static function (array $data): bool {
                 return $data['mode'] === 'login'
                     && $data['error'] === 'Adresse e-mail ou mot de passe incorrect.';
@@ -224,7 +224,7 @@ class AuthControllerTest extends TestCase
             'csrf_token' => 'invalid',
         ]);
         $app->expects($this->once())->method('render')->with(
-            'auth',
+            'register',
             $this->callback(static function (array $data): bool {
                 return $data['mode'] === 'register'
                     && $data['error'] === 'Votre session a expiré. Veuillez réessayer.';
@@ -254,7 +254,7 @@ class AuthControllerTest extends TestCase
             'csrf_token' => str_repeat('a', 64),
         ]);
         $app->expects($this->once())->method('render')->with(
-            'auth',
+            'register',
             $this->callback(static function (array $data): bool {
                 return $data['mode'] === 'register'
                     && strpos($data['error'], 'prénom et le nom') !== false;

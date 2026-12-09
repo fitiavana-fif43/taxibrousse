@@ -1,0 +1,32 @@
+{% extends 'client/layout.twig' %}
+
+{% block title %}Réserver une place · Taxi Brousse{% endblock %}
+
+{% block client_content %}
+<section class="client-section" aria-labelledby="booking-title">
+    <a class="back-link" href="{{ base_url }}trajets/{{ trajet.id }}">← Retour au trajet</a>
+    <div class="booking-layout">
+        <div class="detail-card">
+            <p class="eyebrow">RÉSERVATION · APERÇU</p>
+            <h1 id="booking-title">Votre réservation</h1>
+            <p class="booking-route">{{ trajet.origin }} <span aria-hidden="true">→</span> {{ trajet.destination }}</p>
+            <p>{{ trajet.date|date('d/m/Y') }} · Départ à {{ trajet.departure_time }}</p>
+            <p>Tarif de démonstration : <strong>{{ trajet.price|number_format(0, ',', ' ') }} Ar</strong> par personne</p>
+        </div>
+        <div class="detail-card">
+            <h2>Choisir les places</h2>
+            <label for="seat-count">Nombre de places</label>
+            <select id="seat-count" disabled>
+                <option>1 place</option>
+                <option>2 places</option>
+                <option>3 places</option>
+            </select>
+            <label for="booking-name">Nom du passager</label>
+            <input id="booking-name" type="text" placeholder="Nom du passager" disabled>
+            <button class="client-button" type="button" disabled>Confirmer (bientôt disponible)</button>
+            <p class="form-hint">Cette maquette ne crée ni ne sauvegarde de réservation.</p>
+            <a href="{{ base_url }}login">Se connecter</a> · <a href="{{ base_url }}register">Créer un compte</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

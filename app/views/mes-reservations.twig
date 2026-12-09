@@ -1,0 +1,27 @@
+{% extends 'client/layout.twig' %}
+
+{% block title %}Mes réservations · Taxi Brousse{% endblock %}
+
+{% block client_content %}
+<section class="client-section" aria-labelledby="bookings-title">
+    <div class="page-heading">
+        <p class="eyebrow">VOTRE ESPACE</p>
+        <h1 id="bookings-title">Mes réservations</h1>
+        <p>Exemple d’affichage des réservations à venir.</p>
+    </div>
+
+    {% for reservation in reservations %}
+        <article class="booking-card">
+            <div>
+                <p class="route-label">RÉFÉRENCE {{ reservation.reference }}</p>
+                <h2>{{ reservation.trajet.origin }} <span aria-hidden="true">→</span> {{ reservation.trajet.destination }}</h2>
+                <p>{{ reservation.trajet.date|date('d/m/Y') }} · Départ {{ reservation.trajet.departure_time }}</p>
+                <p>{{ reservation.places }} place(s) · {{ reservation.statut }}</p>
+            </div>
+            <a class="client-button client-button-secondary" href="{{ base_url }}trajets/{{ reservation.trajet.id }}">Voir le trajet</a>
+        </article>
+    {% else %}
+        <p class="empty-state">Aucune réservation de démonstration à afficher.</p>
+    {% endfor %}
+</section>
+{% endblock %}
