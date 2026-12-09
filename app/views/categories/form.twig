@@ -1,0 +1,23 @@
+{% extends 'layout.twig' %}
+
+{% block title %}
+    {% if mode == 'create' %}Ajouter une catégorie{% else %}Modifier une catégorie{% endif %} — Taxi Brousse
+{% endblock %}
+
+{% block body %}
+<main class="card">
+    <p class="muted"><a href="{{ base_url }}categories">← Toutes les catégories</a></p>
+    <h1>{% if mode == 'create' %}Ajouter une catégorie{% else %}Modifier une catégorie{% endif %}</h1>
+
+    {% if error %}
+        <p class="message message-error" role="alert">{{ error }}</p>
+    {% endif %}
+
+    <form method="post" action="{{ action }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label for="name">Nom de la catégorie</label>
+        <input id="name" name="name" type="text" value="{{ name }}" required>
+        <button type="submit">{% if mode == 'create' %}Ajouter{% else %}Enregistrer{% endif %}</button>
+    </form>
+</main>
+{% endblock %}

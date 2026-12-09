@@ -37,7 +37,7 @@ class AuthControllerTest extends TestCase
                 password_hash TEXT NOT NULL,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
-                role TEXT NOT NULL DEFAULT \'client\' CHECK (role IN (\'client\', \'admin\')),
+                role TEXT NOT NULL DEFAULT \'user\' CHECK (role IN (\'user\', \'manager\')),
                 is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1))
             )'
         );
@@ -104,12 +104,12 @@ class AuthControllerTest extends TestCase
         $this->assertIsArray($user);
         $this->assertSame('Example', $user['first_name']);
         $this->assertSame('Person', $user['last_name']);
-        $this->assertSame('client', $user['role']);
+        $this->assertSame('user', $user['role']);
         $this->assertNotSame('a long secure password', $user['password_hash']);
         $this->assertTrue(password_verify('a long secure password', $user['password_hash']));
         $this->assertSame((int) $user['id'], $this->session->get('auth_user_id'));
         $this->assertSame('example@example.test', $this->session->get('auth_email'));
-        $this->assertSame('client', $this->session->get('auth_role'));
+        $this->assertSame('user', $this->session->get('auth_role'));
         $this->assertNotSame($previousSessionId, $this->session->id());
     }
 
@@ -149,15 +149,49 @@ class AuthControllerTest extends TestCase
 
         $this->assertSame($userId, $this->session->get('auth_user_id'));
         $this->assertSame('person@example.test', $this->session->get('auth_email'));
-        $this->assertSame('client', $this->session->get('auth_role'));
+        $this->assertSame('user', $this->session->get('auth_role'));
         $this->assertNotSame($previousSessionId, $this->session->id());
+    }
+
+    public function testInactiveUserCannotLogin(): void
+    {
+        $passwordHash = password_hash('a long secure password', PASSWORD_DEFAULT);
+        $this->db->runQuery(
+            'INSERT INTO users (email, password_hash, created_at, updated_at, is_active)
+             VALUES (?, ?, ?, ?, 0)',
+            ['disabled@example.test', $passwordHash, gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s')]
+        );
+        $this->session->set('csrf_token', str_repeat('a', 64));
+        $app = $this->createApp([
+            'email' => 'disabled@example.test',
+            'password' => 'a long secure password',
+            'csrf_token' => str_repeat('a', 64),
+        ]);
+        $app->expects($this->once())->method('render')->with(
+            'auth',
+            $this->callback(static function (array $data): bool {
+                return $data['mode'] === 'login'
+                    && $data['error'] === 'Adresse e-mail ou mot de passe incorrect.';
+            })
+        );
+        $app->expects($this->never())->method('redirect');
+
+        $controller = new AuthController(
+            $app,
+            $this->db,
+            $this->session,
+            new Config(['app' => ['base_url' => '/']])
+        );
+        $controller->login();
+
+        $this->assertNull($this->session->get('auth_user_id'));
     }
 
     public function testLogoutClearsAuthenticationAndRegeneratesSession(): void
     {
         $this->session->set('auth_user_id', 17);
         $this->session->set('auth_email', 'person@example.test');
-        $this->session->set('auth_role', 'client');
+        $this->session->set('auth_role', 'user');
         $this->session->set('csrf_token', str_repeat('a', 64));
         $previousSessionId = $this->session->id();
         $app = $this->createApp([
