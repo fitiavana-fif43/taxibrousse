@@ -39,7 +39,7 @@
         {% endif %}
 
         {% if mode == 'authenticated' %}
-            {% if auth_role == 'admin' %}
+            {% if auth_role == 'manager' %}
                 <a class="button" href="{{ base_url }}customers">Gérer les clients</a>
             {% endif %}
             <form method="post" action="{{ base_url }}logout">

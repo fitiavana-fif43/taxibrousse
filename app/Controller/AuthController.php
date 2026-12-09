@@ -127,7 +127,7 @@ class AuthController
         $passwordHash = password_hash($password, PASSWORD_DEFAULT);
         $this->db->runQuery(
             'INSERT INTO users (first_name, last_name, email, password_hash, created_at, updated_at, role, is_active)
-             VALUES (?, ?, ?, ?, ?, ?, \'client\', 1)',
+             VALUES (?, ?, ?, ?, ?, ?, \'user\', 1)',
             [$firstName, $lastName, $email, $passwordHash, gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s')]
         );
 
@@ -136,7 +136,7 @@ class AuthController
             throw new RuntimeException('Unable to retrieve the newly created user ID.');
         }
 
-        $this->startAuthenticatedSession((int) $userId, $email, 'client');
+        $this->startAuthenticatedSession((int) $userId, $email, 'user');
         $this->redirectWithFlash('Compte créé avec succès.');
     }
 
@@ -150,11 +150,15 @@ class AuthController
         $email = $this->normalizedEmail($this->postValue('email'));
         $password = $this->postValue('password');
         $user = $this->db->runQuery(
-            'SELECT id, email, password_hash, role FROM users WHERE email = ?',
+            'SELECT id, email, password_hash, role, is_active FROM users WHERE email = ?',
             [$email]
         )->fetch(PDO::FETCH_ASSOC);
 
-        if (!is_array($user) || !password_verify($password, (string) $user['password_hash'])) {
+        if (
+            !is_array($user)
+            || (int) $user['is_active'] !== 1
+            || !password_verify($password, (string) $user['password_hash'])
+        ) {
             $this->render('login', 'Adresse e-mail ou mot de passe incorrect.', null, null, $email);
             return;
         }

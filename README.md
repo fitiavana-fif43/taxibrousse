@@ -61,12 +61,12 @@ composer start
 
 ### Gestion des clients
 
-Les clients sont des comptes de la table `users` avec le rôle `client`; l’inscription publique crée ces comptes avec un mot de passe haché. Seuls les comptes `admin` peuvent consulter, rechercher, modifier ou supprimer les clients depuis `/customers`. Les modifications et suppressions sont protégées par CSRF; la suppression se fait par POST.
+Les clients sont des comptes de la table `users` avec le rôle `user`; l’inscription publique crée ces comptes avec un mot de passe haché. Seuls les comptes `manager` peuvent consulter, rechercher, modifier ou supprimer les clients depuis `/customers`. Les modifications et suppressions sont protégées par CSRF; la suppression se fait par POST.
 
-Pour attribuer le rôle administrateur à un compte de confiance déjà inscrit, exécutez une fois cette commande en remplaçant l’adresse par celle du compte voulu :
+Pour attribuer le rôle gestionnaire à un compte de confiance déjà inscrit, exécutez une fois cette commande en remplaçant l’adresse par celle du compte voulu :
 
 ```bash
-sqlite3 database.sqlite "UPDATE users SET role = 'admin' WHERE email = 'admin@example.test';"
+sqlite3 database.sqlite "UPDATE users SET role = 'manager' WHERE email = 'manager@example.test';"
 ```
 
 Le compte doit se déconnecter puis se reconnecter pour actualiser l’affichage du lien d’administration. Les routes vérifient toujours le rôle courant en base. Aucune table `customers` ni aucun mot de passe administrateur de démonstration n’est créé.

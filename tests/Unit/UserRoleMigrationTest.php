@@ -42,7 +42,6 @@ class UserRoleMigrationTest extends TestCase
 
         $this->applyMigration($db, '20261208104400_add_user_roles_and_status.sql');
         $this->applyMigration($db, '20261208141000_add_user_names_and_customer_roles.sql');
-        $this->applyMigration($db, '20261208141400_add_user_roles.sql');
         $this->applyMigration($db, '20261208141500_normalize_user_roles.sql');
 
         $user = $this->fetchOne(

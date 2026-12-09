@@ -38,7 +38,7 @@ class CustomerControllerTest extends TestCase
                 password_hash TEXT NOT NULL,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
-                role TEXT NOT NULL DEFAULT \'client\' CHECK (role IN (\'client\', \'admin\')),
+                role TEXT NOT NULL DEFAULT \'user\' CHECK (role IN (\'user\', \'manager\')),
                 is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1))
             )'
         );
@@ -78,7 +78,7 @@ class CustomerControllerTest extends TestCase
         $this->insertUser('Miora', 'Rand', 'miora@sample.test');
         $this->insertUser('Jean', 'Razafy', 'jean@sample.test');
         $this->insertUser('Lala', 'Martin', 'filter-only@sample.test');
-        $this->insertUser('Admin', 'Account', 'admin@sample.test', 'admin');
+        $this->insertUser('Manager', 'Account', 'manager@sample.test', 'manager');
 
         foreach ([
             ['Miora', 'miora@sample.test'],
@@ -117,7 +117,7 @@ class CustomerControllerTest extends TestCase
                     return $data['customer']['first_name'] === 'Miora'
                         && $data['customer']['last_name'] === 'Rand'
                         && $data['customer']['email'] === 'miora@sample.test'
-                        && $data['customer']['role'] === 'client'
+                        && $data['customer']['role'] === 'user'
                         && !array_key_exists('password_hash', $data['customer']);
                 })
             );
@@ -128,7 +128,7 @@ class CustomerControllerTest extends TestCase
 
     public function testAdminAccountIsNotAvailableAsCustomerDetail(): void
     {
-        $this->insertUser('Admin', 'Account', 'admin@sample.test', 'admin');
+        $this->insertUser('Manager', 'Account', 'manager@sample.test', 'manager');
         $app = $this->createApp([]);
         $app->expects($this->once())->method('halt')->with(404, 'Client introuvable.');
         $app->expects($this->never())->method('render');
@@ -165,7 +165,7 @@ class CustomerControllerTest extends TestCase
     public function testUpdateChangesClientFieldsButDoesNotChangeRoleOrPassword(): void
     {
         $passwordHash = password_hash('secure existing password', PASSWORD_DEFAULT);
-        $this->insertUser('Miora', 'Rand', 'miora@sample.test', 'client', $passwordHash);
+        $this->insertUser('Miora', 'Rand', 'miora@sample.test', 'user', $passwordHash);
         $app = $this->createApp([], [
             'csrf_token' => str_repeat('a', 64),
             'first_name' => ' Miora ',
@@ -184,7 +184,7 @@ class CustomerControllerTest extends TestCase
         $this->assertSame('Ranaivo', $user['last_name']);
         $this->assertSame('miora.new@sample.test', $user['email']);
         $this->assertSame($passwordHash, $user['password_hash']);
-        $this->assertSame('client', $user['role']);
+        $this->assertSame('user', $user['role']);
     }
 
     public function testUpdateRejectsDuplicateEmail(): void
@@ -266,7 +266,7 @@ class CustomerControllerTest extends TestCase
 
     public function testDeleteCannotRemoveAdminAccount(): void
     {
-        $this->insertUser('Admin', 'Account', 'admin@sample.test', 'admin');
+        $this->insertUser('Manager', 'Account', 'manager@sample.test', 'manager');
         $app = $this->createApp([], ['csrf_token' => str_repeat('a', 64)], 'POST');
         $app->expects($this->once())->method('halt')->with(404, 'Client introuvable.');
         $app->expects($this->never())->method('redirect');
@@ -315,7 +315,7 @@ class CustomerControllerTest extends TestCase
         string $firstName,
         string $lastName,
         string $email,
-        string $role = 'client',
+        string $role = 'user',
         ?string $passwordHash = null
     ): void {
         $this->db->runQuery(

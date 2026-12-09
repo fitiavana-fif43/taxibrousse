@@ -29,7 +29,7 @@ class RequireAdminMiddlewareTest extends TestCase
         $this->db->runQuery(
             'CREATE TABLE users (id INTEGER PRIMARY KEY, role TEXT NOT NULL)'
         );
-        $this->db->runQuery('INSERT INTO users (id, role) VALUES (1, ?), (2, ?)', ['client', 'admin']);
+        $this->db->runQuery('INSERT INTO users (id, role) VALUES (1, ?), (2, ?)', ['user', 'manager']);
 
         $this->sessionPath = sys_get_temp_dir() . '/flight-admin-middleware-test-' . bin2hex(random_bytes(8));
         $this->session = new Session([
@@ -63,7 +63,7 @@ class RequireAdminMiddlewareTest extends TestCase
     public function testRejectsClientEvenWhenSessionClaimsAdmin(): void
     {
         $this->session->set('auth_user_id', 1);
-        $this->session->set('auth_role', 'admin');
+        $this->session->set('auth_role', 'user');
         $app = $this->createApp();
         $app->expects($this->once())->method('halt')->with(403, 'Accès réservé à l’administration.');
 
@@ -73,7 +73,7 @@ class RequireAdminMiddlewareTest extends TestCase
     public function testAllowsAdminBasedOnCurrentDatabaseRole(): void
     {
         $this->session->set('auth_user_id', 2);
-        $this->session->set('auth_role', 'client');
+        $this->session->set('auth_role', 'user');
         $app = $this->createApp();
         $app->expects($this->never())->method('redirect');
         $app->expects($this->never())->method('halt');

@@ -14,8 +14,8 @@ CREATE TABLE users (
     password_hash VARCHAR(255) NOT NULL,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
-    role TEXT NOT NULL DEFAULT 'client'
-        CHECK (role IN ('client', 'admin')),
+    role TEXT NOT NULL DEFAULT 'user'
+        CHECK (role IN ('user', 'manager')),
     is_active INTEGER NOT NULL DEFAULT 1
         CHECK (is_active IN (0, 1))
 );

@@ -58,7 +58,7 @@ class RequireAdminMiddleware
             return false;
         }
 
-        if (!is_array($user) || $user['role'] !== 'admin') {
+        if (!is_array($user) || $user['role'] !== 'manager') {
             $this->app->halt(403, 'Accès réservé à l’administration.');
             return false;
         }
