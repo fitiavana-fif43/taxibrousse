@@ -13,7 +13,7 @@ PRÉREQUIS
 
 ÉTAPES (à exécuter depuis la racine du projet taxibrousse)
 
-1. Installer les dépendances
+1. Installer les dépendancess
 
     composer install
 
