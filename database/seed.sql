@@ -23,6 +23,48 @@ VALUES (
     1
 );
 
+INSERT INTO users (
+    first_name,
+    last_name,
+    email,
+    password_hash,
+    created_at,
+    updated_at,
+    role,
+    is_active
+)
+VALUES
+    (
+        'Démo',
+        'Client 01',
+        'client01@example.test',
+        '$2y$10$qqCDRoDXwnWMiuxhk7GGvOJJ/UzM5FeXnj9hxc/qGetlOh5wsf0Yy',
+        datetime('now'),
+        datetime('now'),
+        'client',
+        1
+    ),
+    (
+        'Démo',
+        'Client 02',
+        'client02@example.test',
+        '$2y$10$qqCDRoDXwnWMiuxhk7GGvOJJ/UzM5FeXnj9hxc/qGetlOh5wsf0Yy',
+        datetime('now'),
+        datetime('now'),
+        'client',
+        1
+    ),
+    (
+        'Démo',
+        'Client 03',
+        'client03@example.test',
+        '$2y$10$qqCDRoDXwnWMiuxhk7GGvOJJ/UzM5FeXnj9hxc/qGetlOh5wsf0Yy',
+        datetime('now'),
+        datetime('now'),
+        'client',
+        1
+    );
+
 INSERT INTO posts (title, content, created_at, updated_at) VALUES
     ('Bienvenue', 'Première publication de démonstration.', datetime('now'), datetime('now')),
     ('Exemple FlightPHP', 'Publication de démonstration stockée dans SQLite.', datetime('now'), datetime('now'));

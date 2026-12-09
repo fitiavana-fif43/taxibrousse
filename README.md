@@ -59,6 +59,18 @@ composer start
 # → http://localhost:8000 (authentication)
 ```
 
+### Base locale de démonstration
+
+Chaque développeur a sa propre base `database.sqlite`, qui n'est pas partagée par Git.
+Pour obtenir les mêmes clients fictifs sur une nouvelle copie du projet, créez une base locale vierge et chargez les scripts suivants au lieu de lancer `php runway migrate` :
+
+```bash
+sqlite3 database.sqlite < database/schemas.sql
+sqlite3 database.sqlite < database/seed.sql
+```
+
+Cette procédure est réservée à une base vierge; ne l'exécutez pas sur une base contenant des données à conserver. Elle fournit le même jeu de démonstration, mais les changements effectués ensuite sur un ordinateur ne sont pas synchronisés avec l'autre. N'ajoutez jamais de vraies données clients à `database/seed.sql` ni au dépôt.
+
 ### Gestion des clients
 
 Les clients sont des comptes de la table `users` avec le rôle `client`; l’inscription publique crée ces comptes avec un mot de passe haché. Seuls les comptes `admin` peuvent consulter, rechercher, modifier ou supprimer les clients depuis `/customers`. Les modifications et suppressions sont protégées par CSRF; la suppression se fait par POST.
