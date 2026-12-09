@@ -1,0 +1,26 @@
+{% extends 'client/layout.twig' %}
+
+{% block title %}Historique · Taxi Brousse{% endblock %}
+
+{% block client_content %}
+<section class="client-section" aria-labelledby="history-title">
+    <div class="page-heading">
+        <p class="eyebrow">VOTRE ESPACE</p>
+        <h1 id="history-title">Historique des réservations</h1>
+        <p>Exemple de trajets précédemment effectués.</p>
+    </div>
+
+    {% for reservation in reservations %}
+        <article class="booking-card">
+            <div>
+                <p class="route-label">RÉFÉRENCE {{ reservation.reference }}</p>
+                <h2>{{ reservation.origin }} <span aria-hidden="true">→</span> {{ reservation.destination }}</h2>
+                <p>{{ reservation.date|date('d/m/Y') }} · {{ reservation.places }} place(s)</p>
+                <p>{{ reservation.statut }}</p>
+            </div>
+        </article>
+    {% else %}
+        <p class="empty-state">Aucun trajet passé de démonstration à afficher.</p>
+    {% endfor %}
+</section>
+{% endblock %}

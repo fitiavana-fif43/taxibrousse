@@ -56,7 +56,7 @@ php runway migrate
 
 # Ensure PHP mail delivery is available, then start the app
 composer start
-# → http://localhost:8000 (authentication)
+# → http://localhost:8000 (accueil client)
 ```
 
 ### Base locale de démonstration
@@ -84,6 +84,10 @@ sqlite3 database.sqlite "UPDATE users SET role = 'manager' WHERE email = 'manage
 Le compte doit se déconnecter puis se reconnecter pour actualiser l’affichage du lien d’administration. Les routes vérifient toujours le rôle courant en base. Aucune table `customers` ni aucun mot de passe administrateur de démonstration n’est créé.
 
 Les scripts `database/schemas.sql` et `database/seed.sql` servent à reconstruire une base de démonstration ; ils ne remplacent pas les migrations pour mettre à jour une base existante.
+
+### Maquette de l’espace client
+
+L’accueil (`/`), les trajets (`/trajets`, `/trajets/{id}`), la réservation (`/reservation/{id}`), les réservations (`/mes-reservations`), le profil (`/profil`) et l’historique (`/historique`) sont des écrans de démonstration alimentés par des exemples fictifs. La réservation et la modification du profil ne sont pas enregistrées. La connexion et l’inscription restent fonctionnelles via `/login` et `/register`.
 
 ### Docker
 

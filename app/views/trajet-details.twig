@@ -1,0 +1,24 @@
+{% extends 'client/layout.twig' %}
+
+{% block title %}{{ trajet.origin }} – {{ trajet.destination }} · Taxi Brousse{% endblock %}
+
+{% block client_content %}
+<section class="client-section" aria-labelledby="trip-title">
+    <a class="back-link" href="{{ base_url }}trajets">← Retour aux trajets</a>
+    <div class="detail-card">
+        <p class="eyebrow">DÉTAIL DU TRAJET · EXEMPLE</p>
+        <h1 id="trip-title">{{ trajet.origin }} <span aria-hidden="true">→</span> {{ trajet.destination }}</h1>
+        <div class="detail-grid">
+            <div><span>Date</span><strong>{{ trajet.date|date('d/m/Y') }}</strong></div>
+            <div><span>Départ</span><strong>{{ trajet.departure_time }}</strong></div>
+            <div><span>Arrivée estimée</span><strong>{{ trajet.arrival_time }}</strong></div>
+            <div><span>Durée indicative</span><strong>{{ trajet.duration }}</strong></div>
+            <div><span>Transporteur (démo)</span><strong>{{ trajet.operator }}</strong></div>
+            <div><span>Véhicule (démo)</span><strong>{{ trajet.vehicle }}</strong></div>
+            <div><span>Places affichées</span><strong>{{ trajet.seats_available }}</strong></div>
+            <div><span>Tarif fictif par personne</span><strong>{{ trajet.price|number_format(0, ',', ' ') }} Ar</strong></div>
+        </div>
+        <a class="client-button" href="{{ base_url }}reservation/{{ trajet.id }}">Continuer vers la réservation</a>
+    </div>
+</section>
+{% endblock %}

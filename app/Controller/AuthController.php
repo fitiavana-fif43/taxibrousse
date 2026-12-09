@@ -288,7 +288,8 @@ class AuthController
             $notice = $this->takeFlash();
         }
 
-        $this->app->render('auth', [
+        $template = in_array($mode, ['login', 'register'], true) ? $mode : 'auth';
+        $this->app->render($template, [
             'mode' => $mode,
             'csrf_token' => $this->ensureCsrfToken(),
             'error' => $error,

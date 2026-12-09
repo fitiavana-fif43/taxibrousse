@@ -1,0 +1,30 @@
+{% extends 'client/layout.twig' %}
+
+{% block title %}Trajets disponibles · Taxi Brousse{% endblock %}
+
+{% block client_content %}
+<section class="client-section" aria-labelledby="trips-title">
+    <div class="page-heading">
+        <p class="eyebrow">DÉCOUVRIR MADAGASCAR</p>
+        <h1 id="trips-title">Trajets disponibles</h1>
+        <p>Exemples de trajets, horaires et tarifs pour la maquette.</p>
+    </div>
+
+    <div class="trip-grid">
+        {% for trajet in trajets %}
+            <article class="trip-card">
+                <p class="route-label">TRAJET DÉMO · {{ trajet.duration }}</p>
+                <h2>{{ trajet.origin }} <span aria-hidden="true">→</span> {{ trajet.destination }}</h2>
+                <p>{{ trajet.date|date('d/m/Y') }} · {{ trajet.departure_time }} – {{ trajet.arrival_time }}</p>
+                <p>{{ trajet.seats_available }} places affichées · {{ trajet.operator }}</p>
+                <div class="trip-card-footer">
+                    <strong>{{ trajet.price|number_format(0, ',', ' ') }} Ar <small>/ personne</small></strong>
+                    <a class="client-button client-button-small" href="{{ base_url }}trajets/{{ trajet.id }}">Voir le trajet</a>
+                </div>
+            </article>
+        {% else %}
+            <p class="empty-state">Aucun trajet de démonstration n’est disponible.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

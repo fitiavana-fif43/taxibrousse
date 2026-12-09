@@ -1,0 +1,36 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Taxi Brousse · Espace client{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{{ base_url }}css/client.css">
+{% endblock %}
+
+{% block body %}
+<div class="client-app">
+    <header class="client-header">
+        <a class="client-brand" href="{{ base_url }}" aria-label="Taxi Brousse, accueil">
+            <span class="client-brand-mark" aria-hidden="true">TB</span>
+            <span>Taxi Brousse</span>
+        </a>
+        <nav class="client-nav" aria-label="Navigation principale">
+            <a href="{{ base_url }}">Accueil</a>
+            <a href="{{ base_url }}trajets">Trajets</a>
+            <a href="{{ base_url }}mes-reservations">Mes réservations</a>
+            <a href="{{ base_url }}historique">Historique</a>
+            <a href="{{ base_url }}profil">Mon profil</a>
+        </nav>
+        <a class="client-login-link" href="{{ base_url }}login">Connexion</a>
+    </header>
+
+    <div class="prototype-notice" role="status">
+        Maquette avec données fictives : les réservations et les modifications de profil ne sont pas enregistrées.
+    </div>
+
+    <main class="client-main">
+        {% block client_content %}{% endblock %}
+    </main>
+
+    <footer class="client-footer">Taxi Brousse · Interface de démonstration</footer>
+</div>
+{% endblock %}
