@@ -55,17 +55,17 @@ class AuthenticatedUserMiddleware
         }
 
         $user = $this->db->runQuery(
-            'SELECT role FROM users WHERE email = ?',
+            'SELECT role, is_active FROM users WHERE email = ?',
             [$email]
         )->fetch(PDO::FETCH_ASSOC);
 
-        if (!is_array($user) || !isset($user['role'])) {
+        if (!is_array($user) || !isset($user['role']) || (int) $user['is_active'] !== 1) {
             $this->invalidateSession();
             return null;
         }
 
         $role = (string) $user['role'];
-        if (!in_array($role, ['user', 'manager'], true)) {
+        if (!in_array($role, ['client', 'user', 'manager'], true)) {
             $this->invalidateSession();
             return null;
         }

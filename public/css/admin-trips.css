@@ -1,0 +1,166 @@
+.admin-trips-page {
+    width: min(1120px, calc(100% - 40px));
+    min-height: calc(100vh - 60px);
+    margin: 0 auto;
+    padding: 48px 0 64px;
+    color: #1d2b25;
+}
+
+.admin-trips-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 26px;
+}
+
+.admin-trips-heading h1,
+.admin-trip-form-card h1 {
+    margin: 0;
+}
+
+.admin-trips-heading p:not(.eyebrow) {
+    margin: 9px 0 0;
+    color: #68786e;
+}
+
+.admin-trip-button {
+    display: inline-flex;
+    min-height: 46px;
+    align-items: center;
+    justify-content: center;
+    padding: 11px 18px;
+    border: 1px solid #1d7652;
+    border-radius: 9px;
+    color: #fff;
+    background: #1d7652;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.admin-trip-button:hover {
+    border-color: #15583d;
+    color: #fff;
+    background: #15583d;
+    text-decoration: none;
+}
+
+.admin-trips-table-wrap {
+    overflow-x: auto;
+    border: 1px solid #e1e9e3;
+    border-radius: 14px;
+    background: #fff;
+}
+
+.admin-trips-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.admin-trips-table th,
+.admin-trips-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid #e8eee9;
+    vertical-align: middle;
+}
+
+.admin-trips-table th {
+    color: #4b5e52;
+    background: #f5f8f5;
+    font-size: .82rem;
+}
+
+.admin-trip-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.admin-trip-actions form {
+    display: inline;
+}
+
+.admin-trip-actions button {
+    padding: 0;
+    border: 0;
+    color: #a63e39;
+    background: transparent;
+    cursor: pointer;
+    font: inherit;
+}
+
+.admin-trips-empty,
+.admin-trip-form-card {
+    padding: 28px;
+    border: 1px solid #e1e9e3;
+    border-radius: 14px;
+    background: #fff;
+}
+
+.admin-trips-empty {
+    color: #68786e;
+}
+
+.admin-trip-form-page {
+    max-width: 760px;
+}
+
+.admin-trip-back {
+    display: inline-block;
+    margin-bottom: 18px;
+}
+
+.admin-trip-form-card {
+    padding: clamp(24px, 5vw, 40px);
+}
+
+.admin-trip-form-card h1 {
+    margin-bottom: 24px;
+}
+
+.admin-trip-form-card form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 18px;
+}
+
+.admin-trip-form-card label {
+    align-self: end;
+}
+
+.admin-trip-form-card input {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid #dce4de;
+    border-radius: 8px;
+    font: inherit;
+}
+
+.admin-trip-form-card .admin-trip-button {
+    grid-column: 1 / -1;
+    margin-top: 10px;
+}
+
+@media (max-width: 650px) {
+    .admin-trips-page {
+        width: min(100% - 28px, 520px);
+        padding-top: 28px;
+    }
+
+    .admin-trips-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .admin-trip-form-card form {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-trip-form-card .admin-trip-button {
+        grid-column: auto;
+    }
+}

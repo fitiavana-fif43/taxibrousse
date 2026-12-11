@@ -1,0 +1,52 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{% if mode == 'create' %}Ajouter{% else %}Modifier{% endif %} un trajet · Taxi Brousse{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{{ base_url }}css/admin-trips.css">
+{% endblock %}
+
+{% block body %}
+<main class="admin-trips-page admin-trip-form-page">
+    <a class="admin-trip-back" href="{{ base_url }}admin/trajets">← Retour aux trajets</a>
+    <section class="admin-trip-form-card">
+        <p class="eyebrow">ADMINISTRATION</p>
+        <h1>{% if mode == 'create' %}Ajouter un trajet{% else %}Modifier un trajet{% endif %}</h1>
+
+        {% if error %}
+            <p class="message message-error" role="alert">{{ error }}</p>
+        {% endif %}
+
+        <form method="post" action="{{ action }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <label for="origin">Ville de départ</label>
+            <input id="origin" name="origin" type="text" maxlength="150" value="{{ trip.origin }}" required>
+
+            <label for="destination">Destination</label>
+            <input id="destination" name="destination" type="text" maxlength="150" value="{{ trip.destination }}" required>
+
+            <label for="departure_at">Date et heure de départ</label>
+            <input id="departure_at" name="departure_at" type="datetime-local" value="{{ trip.departure_at }}" required>
+
+            <label for="arrival_at">Date et heure d’arrivée (facultatif)</label>
+            <input id="arrival_at" name="arrival_at" type="datetime-local" value="{{ trip.arrival_at }}">
+
+            <label for="operator_name">Transporteur</label>
+            <input id="operator_name" name="operator_name" type="text" maxlength="255" value="{{ trip.operator_name }}" required>
+
+            <label for="vehicle_name">Véhicule</label>
+            <input id="vehicle_name" name="vehicle_name" type="text" maxlength="255" value="{{ trip.vehicle_name }}" required>
+
+            <label for="price">Tarif par place (Ar)</label>
+            <input id="price" name="price" type="number" min="1" step="1" value="{{ trip.price }}" required>
+
+            <label for="capacity">Capacité totale (places)</label>
+            <input id="capacity" name="capacity" type="number" min="1" step="1" value="{{ trip.capacity }}" required>
+
+            <button class="admin-trip-button" type="submit">
+                {% if mode == 'create' %}Enregistrer le trajet{% else %}Enregistrer les modifications{% endif %}
+            </button>
+        </form>
+    </section>
+</main>
+{% endblock %}

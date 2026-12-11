@@ -7,7 +7,7 @@
     <div class="page-heading">
         <p class="eyebrow">VOTRE ESPACE</p>
         <h1 id="history-title">Historique des réservations</h1>
-        <p>Exemple de trajets précédemment effectués.</p>
+        <p>Consultez les trajets déjà effectués.</p>
     </div>
 
     {% for reservation in reservations %}
@@ -15,8 +15,8 @@
             <div>
                 <p class="route-label">RÉFÉRENCE {{ reservation.reference }}</p>
                 <h2>{{ reservation.origin }} <span aria-hidden="true">→</span> {{ reservation.destination }}</h2>
-                <p>{{ reservation.date|date('d/m/Y') }} · {{ reservation.places }} place(s)</p>
-                <p>{{ reservation.statut }}</p>
+                <p>{{ reservation.departure_at|date('d/m/Y H:i') }} · {{ reservation.seats }} place(s)</p>
+                <p>{{ (reservation.seats * reservation.unit_price)|number_format(0, ',', ' ') }} Ar</p>
             </div>
         </article>
     {% else %}

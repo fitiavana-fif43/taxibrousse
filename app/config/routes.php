@@ -9,9 +9,13 @@
  */
 
 use App\Controller\AuthController;
+use App\Controller\AdminTripController;
 use App\Controller\CategoryController;
 use App\Controller\ClientPagesController;
 use App\Controller\CustomerController;
+use App\Controller\ProfileController;
+use App\Controller\ReservationController;
+use App\Middleware\ClientMiddleware;
 use App\Middleware\AuthenticatedUserMiddleware;
 use App\Middleware\ManagerMiddleware;
 use App\Middleware\RequireAdminMiddleware;
@@ -31,11 +35,25 @@ $router->group('', function (Router $router) {
     $router->post('/reset-password', [AuthController::class, 'resetPassword']);
     $router->get('/trajets', [ClientPagesController::class, 'trips']);
     $router->get('/trajets/@id', [ClientPagesController::class, 'tripDetails']);
-    $router->get('/reservation/@id', [ClientPagesController::class, 'reservation']);
-    $router->get('/mes-reservations', [ClientPagesController::class, 'reservations']);
-    $router->get('/profil', [ClientPagesController::class, 'profile']);
-    $router->get('/historique', [ClientPagesController::class, 'history']);
 }, [SecurityHeadersMiddleware::class]);
+
+$router->group('', function (Router $router) {
+    $router->get('/reservation/@id', [ClientPagesController::class, 'reservation']);
+    $router->post('/reservation/@id', [ReservationController::class, 'create']);
+    $router->get('/mes-reservations', [ReservationController::class, 'index']);
+    $router->get('/historique', [ReservationController::class, 'history']);
+    $router->get('/profil', [ProfileController::class, 'show']);
+    $router->post('/profil', [ProfileController::class, 'update']);
+}, [SecurityHeadersMiddleware::class, ClientMiddleware::class]);
+
+$router->group('/admin/trajets', function (Router $router) {
+    $router->get('', [AdminTripController::class, 'index']);
+    $router->get('/new', [AdminTripController::class, 'createPage']);
+    $router->post('', [AdminTripController::class, 'create']);
+    $router->get('/@id/edit', [AdminTripController::class, 'editPage']);
+    $router->post('/@id/edit', [AdminTripController::class, 'update']);
+    $router->post('/@id/delete', [AdminTripController::class, 'delete']);
+}, [SecurityHeadersMiddleware::class, RequireAdminMiddleware::class]);
 
 $router->group('/categories', function (Router $router) {
     $router->get('/new', [CategoryController::class, 'createPage']);

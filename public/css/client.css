@@ -33,6 +33,33 @@
     align-items: center;
 }
 
+.client-account-actions,
+.client-account-actions form {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.client-account-actions form {
+    margin: 0;
+}
+
+.client-logout-link {
+    padding: 8px 0;
+    border: 0;
+    color: #48594f;
+    background: transparent;
+    cursor: pointer;
+    font: inherit;
+    font-size: .9rem;
+    font-weight: 650;
+}
+
+.client-logout-link:hover {
+    color: var(--client-green);
+    text-decoration: underline;
+}
+
 .client-brand {
     gap: 10px;
     color: var(--client-ink);

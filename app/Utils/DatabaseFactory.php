@@ -48,6 +48,29 @@ final class DatabaseFactory
             PDO::ATTR_EMULATE_PREPARES => false,
         ];
 
+        if ($driver === 'mysql') {
+            $sslCa = (string) $config->get('database.ssl_ca', '');
+            if ($sslCa !== '') {
+                if (
+                    !defined('PDO::MYSQL_ATTR_SSL_CA')
+                    || !defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')
+                ) {
+                    throw new InvalidArgumentException(
+                        'The PDO MySQL driver must be installed to configure database TLS.'
+                    );
+                }
+
+                $sslCaOption = constant('PDO::MYSQL_ATTR_SSL_CA');
+                $verifyOption = constant('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT');
+                if (!is_int($sslCaOption) || !is_int($verifyOption)) {
+                    throw new InvalidArgumentException('Unable to configure PDO MySQL TLS options.');
+                }
+
+                $options[$sslCaOption] = $sslCa;
+                $options[$verifyOption] = true;
+            }
+        }
+
         $database = new SimplePdo(
             $dsn,
             $user !== null && $user !== '' ? (string) $user : null,

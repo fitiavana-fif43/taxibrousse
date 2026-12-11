@@ -41,6 +41,7 @@
         {% if mode == 'authenticated' %}
             {% if auth_role == 'manager' %}
                 <a class="button" href="{{ base_url }}customers">Gérer les clients</a>
+                <a class="button button-secondary" href="{{ base_url }}admin/trajets">Gérer les trajets</a>
             {% endif %}
             <form method="post" action="{{ base_url }}logout">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

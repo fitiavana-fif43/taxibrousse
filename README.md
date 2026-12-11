@@ -29,6 +29,7 @@ Flight’s **framework APIs** live in the docs and in `vendor/flightphp/core`. T
 - PHP 8.1+ recommended (app code stays careful about syntax; some deps such as Runway 1.x need 8.2+)
 - Composer
 - `ext-json`, `ext-pdo` (`pdo_sqlite` for the default database)
+- `pdo_mysql` when connecting to the shared MySQL database
 
 ---
 
@@ -73,21 +74,29 @@ Cette procédure est réservée à une base vierge; ne l'exécutez pas sur une b
 
 ### Gestion des clients
 
-Les clients sont des comptes de la table `users` avec le rôle `user`; l’inscription publique crée ces comptes avec un mot de passe haché. Seuls les comptes `manager` peuvent consulter, rechercher, modifier ou supprimer les clients depuis `/customers`. Les modifications et suppressions sont protégées par CSRF; la suppression se fait par POST.
+Les clients sont des comptes de la table `users` avec le rôle `client`; l’inscription publique crée ces comptes avec un mot de passe haché. Seuls les comptes `admin` peuvent consulter, rechercher, modifier ou supprimer les clients depuis `/customers`. Les modifications et suppressions sont protégées par CSRF; la suppression se fait par POST.
 
-Pour attribuer le rôle gestionnaire à un compte de confiance déjà inscrit, exécutez une fois cette commande en remplaçant l’adresse par celle du compte voulu :
+Pour attribuer le rôle administrateur à un compte de confiance déjà inscrit, exécutez une fois cette requête dans la console SQL de la base en remplaçant l’adresse par celle du compte voulu :
 
 ```bash
-sqlite3 database.sqlite "UPDATE users SET role = 'manager' WHERE email = 'manager@example.test';"
+UPDATE users SET role = 'admin' WHERE email = 'admin@example.test';
 ```
 
-Le compte doit se déconnecter puis se reconnecter pour actualiser l’affichage du lien d’administration. Les routes vérifient toujours le rôle courant en base. Aucune table `customers` ni aucun mot de passe administrateur de démonstration n’est créé.
+Le compte doit se déconnecter puis se reconnecter. Les routes d’administration vérifient le rôle en base. Aucun mot de passe administrateur de démonstration n’est créé.
 
 Les scripts `database/schemas.sql` et `database/seed.sql` servent à reconstruire une base de démonstration ; ils ne remplacent pas les migrations pour mettre à jour une base existante.
 
-### Maquette de l’espace client
+### Base commune pour le binôme
 
-L’accueil (`/`), les trajets (`/trajets`, `/trajets/{id}`), la réservation (`/reservation/{id}`), les réservations (`/mes-reservations`), le profil (`/profil`) et l’historique (`/historique`) sont des écrans de démonstration alimentés par des exemples fictifs. La réservation et la modification du profil ne sont pas enregistrées. La connexion et l’inscription restent fonctionnelles via `/login` et `/register`.
+Pour que les deux membres voient les mêmes trajets, comptes et réservations, configurez une base MySQL hébergée. Dans le fichier `.env` **privé de chaque membre**, utilisez les mêmes valeurs `DB_DRIVER=mysql`, `DB_HOST`, `DB_DATABASE`, `DB_USERNAME` et `DB_PASSWORD`. Si le fournisseur remet un certificat CA, configurez aussi son chemin local dans `DB_SSL_CA`. Ne mettez jamais les identifiants de connexion dans Git. Créez la base chez le fournisseur, puis lancez `php runway migrate` une seule fois après avoir configuré l’accès. Réglez `APP_TIMEZONE` sur le fuseau horaire des départs.
+
+Les trajets sont saisis depuis `/admin/trajets` par un compte dont le rôle est `admin`. Les clients inscrits peuvent réserver une ou plusieurs places; la disponibilité est vérifiée et mise à jour dans la même transaction que la réservation. La confirmation est immédiate, sans paiement en ligne ni annulation dans cette version. Les réservations et profils sont associés au compte connecté.
+
+SQLite reste le choix local par défaut. Il n’est pas synchronisé entre ordinateurs; ne versionnez ni `database.sqlite` ni de vraies données clients. Pour des données réelles, utilisez un fournisseur de base qui protège l’accès réseau et prenez des sauvegardes.
+
+### Espace client
+
+L’accueil (`/`), les trajets (`/trajets`, `/trajets/{id}`), la réservation (`/reservation/{id}`), les réservations (`/mes-reservations`), le profil (`/profil`) et l’historique (`/historique`) utilisent les données enregistrées en base. La connexion et l’inscription sont disponibles via `/login` et `/register`.
 
 ### Docker
 

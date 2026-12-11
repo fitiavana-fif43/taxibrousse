@@ -35,6 +35,7 @@ class ConfigTest extends TestCase
                 'driver' => 'sqlite',
                 'host' => 'localhost',
                 'password' => '',
+                'ssl_ca' => '',
             ],
         ];
 
@@ -43,6 +44,7 @@ class ConfigTest extends TestCase
             'APP_DEBUG' => 'false',
             'DB_HOST' => 'db.internal',
             'DB_PASSWORD' => 'secret',
+            'DB_SSL_CA' => '/etc/ssl/provider-ca.pem',
             'IGNORED_VAR' => 'nope',
         ];
 
@@ -53,6 +55,7 @@ class ConfigTest extends TestCase
         $this->assertFalse($config->isDebug());
         $this->assertSame('db.internal', $config->get('database.host'));
         $this->assertSame('secret', $config->get('database.password'));
+        $this->assertSame('/etc/ssl/provider-ca.pem', $config->get('database.ssl_ca'));
         $this->assertSame('sqlite', $config->get('database.driver'));
         $this->assertArrayNotHasKey('IGNORED_VAR', $config->all());
     }

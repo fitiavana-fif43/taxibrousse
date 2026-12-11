@@ -20,11 +20,23 @@
             <a href="{{ base_url }}historique">Historique</a>
             <a href="{{ base_url }}profil">Mon profil</a>
         </nav>
-        <a class="client-login-link" href="{{ base_url }}login">Connexion</a>
+        {% if auth_role == 'admin' %}
+            <a class="client-login-link" href="{{ base_url }}admin/trajets">Administration</a>
+        {% elseif auth_role == 'client' %}
+            <div class="client-account-actions">
+                <a class="client-login-link" href="{{ base_url }}profil">Mon compte</a>
+                <form method="post" action="{{ base_url }}logout">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button class="client-logout-link" type="submit">Déconnexion</button>
+                </form>
+            </div>
+        {% else %}
+            <a class="client-login-link" href="{{ base_url }}login">Connexion</a>
+        {% endif %}
     </header>
 
     <div class="prototype-notice" role="status">
-        Maquette avec données fictives : les réservations et les modifications de profil ne sont pas enregistrées.
+        Les trajets et réservations sont enregistrés dans la base de l’application. La confirmation ne déclenche pas de paiement en ligne.
     </div>
 
     <main class="client-main">

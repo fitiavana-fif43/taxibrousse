@@ -1,4 +1,4 @@
-CREATE TABLE users_new (
+CREATE TABLE users_normalized (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     first_name VARCHAR(255) NOT NULL DEFAULT '',
     last_name VARCHAR(255) NOT NULL DEFAULT '',
@@ -6,22 +6,13 @@ CREATE TABLE users_new (
     password_hash VARCHAR(255) NOT NULL,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
-    role TEXT NOT NULL DEFAULT 'user'
-        CHECK (role IN ('user', 'manager')),
+    role TEXT NOT NULL DEFAULT 'client'
+        CHECK (role IN ('client', 'user', 'manager', 'admin')),
     is_active INTEGER NOT NULL DEFAULT 1
         CHECK (is_active IN (0, 1))
 );
 
-CREATE TABLE password_reset_tokens_backup (
-    email VARCHAR(254) PRIMARY KEY,
-    token_hash CHAR(64) NOT NULL UNIQUE,
-    expires_at TEXT NOT NULL
-);
-
-INSERT INTO password_reset_tokens_backup (email, token_hash, expires_at)
-SELECT email, token_hash, expires_at FROM password_reset_tokens;
-
-INSERT INTO users_new (
+INSERT INTO users_normalized (
     id,
     first_name,
     last_name,
@@ -40,16 +31,25 @@ SELECT
     password_hash,
     created_at,
     updated_at,
-    CASE
-        WHEN role IN ('manager', 'admin', 'administrator') THEN 'manager'
-        ELSE 'user'
+    CASE role
+        WHEN 'administrator' THEN 'admin'
+        ELSE role
     END,
     is_active
 FROM users;
 
+CREATE TABLE password_reset_tokens_backup (
+    email VARCHAR(254) PRIMARY KEY,
+    token_hash CHAR(64) NOT NULL UNIQUE,
+    expires_at TEXT NOT NULL
+);
+
+INSERT INTO password_reset_tokens_backup (email, token_hash, expires_at)
+SELECT email, token_hash, expires_at FROM password_reset_tokens;
+
 DROP TABLE password_reset_tokens;
 DROP TABLE users;
-ALTER TABLE users_new RENAME TO users;
+ALTER TABLE users_normalized RENAME TO users;
 
 CREATE TABLE password_reset_tokens (
     email VARCHAR(254) PRIMARY KEY,

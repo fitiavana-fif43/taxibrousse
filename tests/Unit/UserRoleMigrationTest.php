@@ -64,11 +64,11 @@ class UserRoleMigrationTest extends TestCase
         $this->expectException(PDOException::class);
         $db->exec(
             "INSERT INTO users (email, password_hash, created_at, updated_at, role)
-             VALUES ('invalid@example.test', 'hash', 'created', 'updated', 'admin')"
+             VALUES ('invalid@example.test', 'hash', 'created', 'updated', 'visitor')"
         );
     }
 
-    public function testLegacyCustomerRolesAreConvertedAndResetTokensArePreserved(): void
+    public function testLegacyCustomerRolesAndResetTokensArePreserved(): void
     {
         $db = $this->createDatabase();
         $db->exec(
@@ -114,8 +114,8 @@ class UserRoleMigrationTest extends TestCase
         $this->assertSame('Rand', $users[0]['last_name']);
         $this->assertSame('client@example.test', $users[0]['email']);
         $this->assertSame('client-hash', $users[0]['password_hash']);
-        $this->assertSame('user', $users[0]['role']);
-        $this->assertSame('manager', $users[1]['role']);
+        $this->assertSame('client', $users[0]['role']);
+        $this->assertSame('admin', $users[1]['role']);
         $this->assertSame(0, (int) $users[1]['is_active']);
         $this->assertSame(
             [['email' => 'manager@example.test', 'token_hash' => 'reset-hash', 'expires_at' => 'expires']],

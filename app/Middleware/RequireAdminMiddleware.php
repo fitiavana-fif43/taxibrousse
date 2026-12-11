@@ -49,7 +49,7 @@ class RequireAdminMiddleware
 
         try {
             $user = $this->db->runQuery(
-                'SELECT role FROM users WHERE id = ?',
+                'SELECT role, is_active FROM users WHERE id = ?',
                 [(int) $userId]
             )->fetch(PDO::FETCH_ASSOC);
         } catch (PDOException $exception) {
@@ -58,7 +58,7 @@ class RequireAdminMiddleware
             return false;
         }
 
-        if (!is_array($user) || $user['role'] !== 'manager') {
+        if (!is_array($user) || $user['role'] !== 'admin' || (int) $user['is_active'] !== 1) {
             $this->app->halt(403, 'Accès réservé à l’administration.');
             return false;
         }

@@ -7,19 +7,28 @@
     <div class="page-heading">
         <p class="eyebrow">VOTRE ESPACE</p>
         <h1 id="profile-title">Mon profil</h1>
-        <p>Exemple de formulaire de profil; les changements ne sont pas enregistrés.</p>
+        <p>Modifiez les informations associées à votre compte.</p>
     </div>
 
     <div class="detail-card profile-card">
-        <label for="first-name">Prénom</label>
-        <input id="first-name" type="text" value="{{ profil.first_name }}" readonly>
-        <label for="last-name">Nom</label>
-        <input id="last-name" type="text" value="{{ profil.last_name }}" readonly>
-        <label for="profile-email">Adresse e-mail</label>
-        <input id="profile-email" type="email" value="{{ profil.email }}" readonly>
-        <label for="phone">Téléphone</label>
-        <input id="phone" type="tel" value="{{ profil.phone }}" placeholder="Non renseigné" readonly>
-        <button class="client-button" type="button" disabled>Modifier mon profil (bientôt disponible)</button>
+        {% if error %}
+            <p class="message message-error" role="alert">{{ error }}</p>
+        {% endif %}
+        {% if notice %}
+            <p class="message message-success" role="status">{{ notice }}</p>
+        {% endif %}
+        <form method="post" action="{{ base_url }}profil">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <label for="first-name">Prénom</label>
+            <input id="first-name" name="first_name" type="text" value="{{ profil.first_name }}" maxlength="255" required>
+            <label for="last-name">Nom</label>
+            <input id="last-name" name="last_name" type="text" value="{{ profil.last_name }}" maxlength="255" required>
+            <label for="profile-email">Adresse e-mail</label>
+            <input id="profile-email" name="email" type="email" value="{{ profil.email }}" maxlength="254" required>
+            <label for="phone">Téléphone</label>
+            <input id="phone" name="phone" type="tel" value="{{ profil.phone }}" maxlength="32">
+            <button class="client-button" type="submit">Enregistrer mon profil</button>
+        </form>
     </div>
 </section>
 {% endblock %}
