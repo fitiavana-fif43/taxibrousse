@@ -63,7 +63,7 @@ composer start
 ### Base locale de démonstration
 
 Chaque développeur a sa propre base `database.sqlite`, qui n'est pas partagée par Git.
-Pour obtenir les mêmes clients fictifs sur une nouvelle copie du projet, créez une base locale vierge et chargez les scripts suivants au lieu de lancer `php runway migrate` :
+Pour obtenir les mêmes comptes, trajets et réservations fictifs sur une nouvelle copie du projet, créez une base locale vierge et chargez les scripts suivants au lieu de lancer `php runway migrate` :
 
 ```bash
 sqlite3 database.sqlite < database/schemas.sql

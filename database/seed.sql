@@ -65,6 +65,54 @@ VALUES
         1
     );
 
+INSERT INTO trips (
+    origin,
+    destination,
+    departure_at,
+    arrival_at,
+    operator_name,
+    vehicle_name,
+    price,
+    capacity,
+    seats_available,
+    created_by,
+    created_at,
+    updated_at
+)
+VALUES (
+    'Antananarivo',
+    'Mahajanga',
+    datetime('now', '+1 day'),
+    datetime('now', '+1 day', '+10 hours'),
+    'Transport Démo',
+    'Sprinter',
+    50000,
+    28,
+    25,
+    1,
+    datetime('now'),
+    datetime('now')
+);
+
+INSERT INTO reservations (
+    reference,
+    request_token_hash,
+    user_id,
+    trip_id,
+    seats,
+    unit_price,
+    created_at
+)
+VALUES (
+    'TB-DEMO-000001',
+    lower(hex(randomblob(32))),
+    2,
+    1,
+    3,
+    50000,
+    datetime('now')
+);
+
 INSERT INTO posts (title, content, created_at, updated_at) VALUES
     ('Bienvenue', 'Première publication de démonstration.', datetime('now'), datetime('now')),
     ('Exemple FlightPHP', 'Publication de démonstration stockée dans SQLite.', datetime('now'), datetime('now'));
