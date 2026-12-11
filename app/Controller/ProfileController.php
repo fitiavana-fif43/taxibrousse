@@ -98,7 +98,7 @@ class ProfileController
             $this->db->runQuery(
                 'UPDATE users
                  SET first_name = ?, last_name = ?, email = ?, phone = ?, updated_at = ?
-                 WHERE id = ? AND role <> \'admin\'',
+                 WHERE id = ?',
                 [
                     $profile['first_name'],
                     $profile['last_name'],
@@ -136,7 +136,7 @@ class ProfileController
         $profile = $this->db->runQuery(
             'SELECT id, first_name, last_name, email, phone
              FROM users
-             WHERE id = ? AND role <> \'admin\'',
+             WHERE id = ?',
             [$userId]
         )->fetch(PDO::FETCH_ASSOC);
 

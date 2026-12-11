@@ -19,7 +19,9 @@
             <div><span>Places affichées</span><strong>{{ trajet.seats_available }}</strong></div>
             <div><span>Tarif par personne</span><strong>{{ trajet.price|number_format(0, ',', ' ') }} Ar</strong></div>
         </div>
-        <a class="client-button" href="{{ base_url }}reservation/{{ trajet.id }}">Continuer vers la réservation</a>
+        {% if auth_role != 'admin' %}
+            <a class="client-button" href="{{ base_url }}reservation/{{ trajet.id }}">Continuer vers la réservation</a>
+        {% endif %}
     </div>
 </section>
 {% endblock %}

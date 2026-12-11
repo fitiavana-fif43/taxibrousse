@@ -103,6 +103,44 @@ class ProfileControllerTest extends TestCase
         $this->assertSame('miora@example.test', $this->session->get('auth_email'));
     }
 
+    public function testAdminCanUpdateTheirOwnProfile(): void
+    {
+        $this->db->runQuery(
+            'INSERT INTO users (id, first_name, last_name, email, phone, role, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [8, 'Admin', 'Test', 'admin@example.test', '', 'admin', 'old']
+        );
+        $this->session->set('auth_user_id', 8);
+        $this->session->set('auth_email', 'admin@example.test');
+        $this->session->set('auth_role', 'admin');
+
+        $app = $this->createApp([
+            'csrf_token' => str_repeat('a', 64),
+            'first_name' => 'Admin',
+            'last_name' => 'Randria',
+            'email' => 'admin@example.test',
+            'phone' => '+261 34 00 000 00',
+        ]);
+        $app->expects($this->once())->method('redirect')->with('/profil');
+
+        (new ProfileController(
+            $app,
+            $this->db,
+            $this->session,
+            new Config(['app' => ['base_url' => '/']])
+        ))->update();
+
+        $profile = $this->db->runQuery(
+            'SELECT first_name, last_name, email, phone, role FROM users WHERE id = ?',
+            [8]
+        )->fetch(\PDO::FETCH_ASSOC);
+        $this->assertIsArray($profile);
+        $this->assertSame('Admin', $profile['first_name']);
+        $this->assertSame('Randria', $profile['last_name']);
+        $this->assertSame('+261 34 00 000 00', $profile['phone']);
+        $this->assertSame('admin', $profile['role']);
+    }
+
     /**
      * @param array<string,string> $postData
      * @return Engine&MockObject

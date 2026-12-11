@@ -42,9 +42,12 @@ $router->group('', function (Router $router) {
     $router->post('/reservation/@id', [ReservationController::class, 'create']);
     $router->get('/mes-reservations', [ReservationController::class, 'index']);
     $router->get('/historique', [ReservationController::class, 'history']);
+}, [SecurityHeadersMiddleware::class, ClientMiddleware::class]);
+
+$router->group('', function (Router $router) {
     $router->get('/profil', [ProfileController::class, 'show']);
     $router->post('/profil', [ProfileController::class, 'update']);
-}, [SecurityHeadersMiddleware::class, ClientMiddleware::class]);
+}, [SecurityHeadersMiddleware::class, AuthenticatedUserMiddleware::class]);
 
 $router->group('/admin/trajets', function (Router $router) {
     $router->get('', [AdminTripController::class, 'index']);

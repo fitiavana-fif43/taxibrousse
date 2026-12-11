@@ -24,6 +24,17 @@
     color: #68786e;
 }
 
+.admin-trip-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.admin-trip-profile {
+    color: #15583d;
+    font-weight: 700;
+}
+
 .admin-trip-button {
     display: inline-flex;
     min-height: 46px;
