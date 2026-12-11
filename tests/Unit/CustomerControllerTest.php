@@ -38,7 +38,7 @@ class CustomerControllerTest extends TestCase
                 password_hash TEXT NOT NULL,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
-                role TEXT NOT NULL DEFAULT \'client\' CHECK (role IN (\'client\', \'admin\')),
+                role TEXT NOT NULL DEFAULT \'client\' CHECK (role IN (\'client\', \'user\', \'manager\', \'admin\')),
                 is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1))
             )'
         );
@@ -78,12 +78,14 @@ class CustomerControllerTest extends TestCase
         $this->insertUser('Miora', 'Rand', 'miora@sample.test');
         $this->insertUser('Jean', 'Razafy', 'jean@sample.test');
         $this->insertUser('Lala', 'Martin', 'filter-only@sample.test');
+        $this->insertUser('Tiana', 'User', 'legacy-user@sample.test', 'user');
         $this->insertUser('Admin', 'Account', 'admin@sample.test', 'admin');
 
         foreach ([
             ['Miora', 'miora@sample.test'],
             ['Razafy', 'jean@sample.test'],
             ['filter-only', 'filter-only@sample.test'],
+            ['legacy-user', 'legacy-user@sample.test'],
         ] as $case) {
             $app = $this->createApp(['q' => $case[0]]);
             $app->expects($this->once())
@@ -118,6 +120,25 @@ class CustomerControllerTest extends TestCase
                         && $data['customer']['last_name'] === 'Rand'
                         && $data['customer']['email'] === 'miora@sample.test'
                         && $data['customer']['role'] === 'client'
+                        && !array_key_exists('password_hash', $data['customer']);
+                })
+            );
+        $app->expects($this->never())->method('halt');
+
+        $this->createController($app)->show('1');
+    }
+
+    public function testShowRendersLegacyUserAccountAsCustomerWithoutPasswordHash(): void
+    {
+        $this->insertUser('Tiana', 'User', 'legacy-user@sample.test', 'user');
+        $app = $this->createApp([]);
+        $app->expects($this->once())
+            ->method('render')
+            ->with(
+                'customers/show',
+                $this->callback(static function (array $data): bool {
+                    return $data['customer']['email'] === 'legacy-user@sample.test'
+                        && $data['customer']['role'] === 'user'
                         && !array_key_exists('password_hash', $data['customer']);
                 })
             );
@@ -185,6 +206,27 @@ class CustomerControllerTest extends TestCase
         $this->assertSame('miora.new@sample.test', $user['email']);
         $this->assertSame($passwordHash, $user['password_hash']);
         $this->assertSame('client', $user['role']);
+    }
+
+    public function testUpdateAllowsLegacyUserAccountWithoutChangingItsRole(): void
+    {
+        $this->insertUser('Tiana', 'User', 'legacy-user@sample.test', 'user');
+        $app = $this->createApp([], [
+            'csrf_token' => str_repeat('a', 64),
+            'first_name' => 'Tiana',
+            'last_name' => 'Updated',
+            'email' => 'legacy-user@sample.test',
+        ], 'POST');
+        $app->expects($this->once())->method('redirect')->with('/customers/1');
+
+        $this->createController($app)->update('1');
+
+        $user = $this->db->runQuery(
+            'SELECT last_name, role FROM users WHERE id = ?',
+            [1]
+        )->fetch(\PDO::FETCH_ASSOC);
+        $this->assertSame('Updated', $user['last_name']);
+        $this->assertSame('user', $user['role']);
     }
 
     public function testUpdateRejectsDuplicateEmail(): void
@@ -262,6 +304,17 @@ class CustomerControllerTest extends TestCase
 
         $this->assertSame(0, (int) $this->db->runQuery('SELECT COUNT(*) FROM users')->fetchColumn());
         $this->assertSame('Le client a été supprimé.', $this->session->get('customer_flash'));
+    }
+
+    public function testDeleteRemovesLegacyUserAccountAfterValidCsrfCheck(): void
+    {
+        $this->insertUser('Tiana', 'User', 'legacy-user@sample.test', 'user');
+        $app = $this->createApp([], ['csrf_token' => str_repeat('a', 64)], 'POST');
+        $app->expects($this->once())->method('redirect')->with('/customers');
+
+        $this->createController($app)->delete('1');
+
+        $this->assertSame(0, (int) $this->db->runQuery('SELECT COUNT(*) FROM users')->fetchColumn());
     }
 
     public function testDeleteCannotRemoveAdminAccount(): void

@@ -42,7 +42,7 @@ class CustomerController
             $customers = $this->db->runQuery(
                 'SELECT id, first_name, last_name, email, created_at
                  FROM users
-                 WHERE role = \'client\'
+                 WHERE role IN (\'client\', \'user\')
                    AND (first_name LIKE ? OR last_name LIKE ? OR email LIKE ?)
                  ORDER BY last_name COLLATE NOCASE, first_name COLLATE NOCASE, id',
                 [$pattern, $pattern, $pattern]
@@ -173,7 +173,7 @@ class CustomerController
             $statement = $this->db->runQuery(
                 'UPDATE users
                  SET first_name = ?, last_name = ?, email = ?, updated_at = ?
-                 WHERE id = ? AND role = \'client\'',
+                 WHERE id = ? AND role IN (\'client\', \'user\')',
                 [
                     $customer['first_name'],
                     $customer['last_name'],
@@ -221,7 +221,7 @@ class CustomerController
 
         try {
             $statement = $this->db->runQuery(
-                'DELETE FROM users WHERE id = ? AND role = \'client\'',
+                'DELETE FROM users WHERE id = ? AND role IN (\'client\', \'user\')',
                 [$customerId]
             );
         } catch (PDOException $exception) {
@@ -257,7 +257,7 @@ class CustomerController
         $customer = $this->db->runQuery(
             'SELECT id, first_name, last_name, email, created_at, updated_at, role, is_active
              FROM users
-             WHERE id = ? AND role = \'client\'',
+             WHERE id = ? AND role IN (\'client\', \'user\')',
             [$customerId]
         )->fetch(PDO::FETCH_ASSOC);
 

@@ -42,7 +42,7 @@
             </div>
             <div>
                 <dt>Type de compte</dt>
-                <dd>{% if customer.role == 'client' %}Client{% else %}Admin{% endif %}</dd>
+                <dd>{% if customer.role in ['client', 'user'] %}Client{% else %}Compte privilégié{% endif %}</dd>
             </div>
             <div>
                 <dt>Statut</dt>

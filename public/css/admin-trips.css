@@ -27,6 +27,7 @@
 .admin-trip-header-actions {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 18px;
 }
 
@@ -113,6 +114,14 @@
 
 .admin-trips-empty {
     color: #68786e;
+}
+
+.admin-trips-empty p {
+    margin-top: 0;
+}
+
+.admin-trips-empty .admin-trip-button {
+    margin-top: 8px;
 }
 
 .admin-trip-form-page {
