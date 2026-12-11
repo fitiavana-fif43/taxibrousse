@@ -34,7 +34,7 @@ class CategoryAuthorizationMiddlewareTest extends TestCase
             "CREATE TABLE users (
                 id INTEGER PRIMARY KEY,
                 email TEXT NOT NULL UNIQUE,
-                role TEXT NOT NULL CHECK (role IN ('client', 'user', 'manager')),
+                role TEXT NOT NULL CHECK (role IN ('client', 'user', 'manager', 'admin')),
                 is_active INTEGER NOT NULL DEFAULT 1
             )"
         );
@@ -49,6 +49,10 @@ class CategoryAuthorizationMiddlewareTest extends TestCase
         $this->db->runQuery(
             'INSERT INTO users (id, email, role, is_active) VALUES (?, ?, ?, 1)',
             [3, 'client@example.test', 'client']
+        );
+        $this->db->runQuery(
+            'INSERT INTO users (id, email, role, is_active) VALUES (?, ?, ?, 1)',
+            [4, 'admin@example.test', 'admin']
         );
 
         $this->sessionPath = sys_get_temp_dir() . '/flight-role-test-' . bin2hex(random_bytes(8));
@@ -93,6 +97,17 @@ class CategoryAuthorizationMiddlewareTest extends TestCase
         $this->createAuthenticatedMiddleware($app)->before([]);
 
         $this->assertSame('client', $this->session->get('auth_role'));
+    }
+
+    public function testAdminMayAccessAuthenticatedRoutes(): void
+    {
+        $this->session->set('auth_email', 'admin@example.test');
+        $app = $this->createApp('GET');
+        $app->expects($this->never())->method('redirect');
+
+        $this->createAuthenticatedMiddleware($app)->before([]);
+
+        $this->assertSame('admin', $this->session->get('auth_role'));
     }
 
     public function testEmployeeCannotAccessClientOnlyRoutes(): void

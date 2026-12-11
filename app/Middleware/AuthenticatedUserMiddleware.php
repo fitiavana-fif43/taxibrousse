@@ -65,7 +65,7 @@ class AuthenticatedUserMiddleware
         }
 
         $role = (string) $user['role'];
-        if (!in_array($role, ['client', 'user', 'manager'], true)) {
+        if (!in_array($role, ['client', 'user', 'manager', 'admin'], true)) {
             $this->invalidateSession();
             return null;
         }
