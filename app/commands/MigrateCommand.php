@@ -208,16 +208,36 @@ class MigrateCommand extends AbstractBaseCommand
     {
         $driver = $db->getAttribute(\PDO::ATTR_DRIVER_NAME);
         $useTransaction = in_array($driver, ['sqlite', 'mysql', 'pgsql'], true);
+        $statements = $this->splitSql($sql);
+        $disableSqliteForeignKeys = $driver === 'sqlite'
+            && isset($statements[0])
+            && preg_match('/^PRAGMA\s+foreign_keys\s*=\s*OFF$/i', $statements[0]) === 1;
+        $restoreSqliteForeignKeys = false;
 
-        if ($useTransaction) {
-            $db->beginTransaction();
+        if ($disableSqliteForeignKeys) {
+            array_shift($statements);
+            $restoreSqliteForeignKeys = (int) $db->runQuery('PRAGMA foreign_keys')->fetchColumn() === 1;
+            if ($restoreSqliteForeignKeys) {
+                $db->exec('PRAGMA foreign_keys = OFF');
+            }
         }
 
         try {
-            // Split on semicolons at end of lines for multi-statement files
-            $statements = $this->splitSql($sql);
+            if ($useTransaction) {
+                $db->beginTransaction();
+            }
+
             foreach ($statements as $statement) {
                 $db->exec($statement);
+            }
+
+            if ($disableSqliteForeignKeys) {
+                $violations = $db->runQuery('PRAGMA foreign_key_check')->fetchAll(\PDO::FETCH_ASSOC);
+                if ($violations !== []) {
+                    throw new PDOException(
+                        'SQLite migration would leave foreign key violations; migration was rolled back.'
+                    );
+                }
             }
 
             $stmt = $db->prepare(
@@ -233,6 +253,10 @@ class MigrateCommand extends AbstractBaseCommand
                 $db->rollBack();
             }
             throw $e;
+        } finally {
+            if ($restoreSqliteForeignKeys) {
+                $db->exec('PRAGMA foreign_keys = ON');
+            }
         }
     }
 

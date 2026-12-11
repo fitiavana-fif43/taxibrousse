@@ -130,6 +130,98 @@ class MigrateCommandTest extends TestCase
         $this->assertCount(2, $names);
     }
 
+    public function testSqliteMigrationCanRebuildReferencedUsersWithoutLosingData(): void
+    {
+        $config = new Config([
+            'database' => [
+                'driver' => 'sqlite',
+                'file_path' => $this->dbPath,
+            ],
+        ]);
+        $db = DatabaseFactory::create($config);
+        $db->exec(
+            'CREATE TABLE _migrations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL UNIQUE,
+                applied_at TEXT NOT NULL
+            )'
+        );
+        $db->exec(
+            "CREATE TABLE users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                first_name VARCHAR(255) NOT NULL DEFAULT '',
+                last_name VARCHAR(255) NOT NULL DEFAULT '',
+                email VARCHAR(254) NOT NULL UNIQUE,
+                password_hash VARCHAR(255) NOT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'manager')),
+                is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+                phone VARCHAR(32) NOT NULL DEFAULT ''
+            )"
+        );
+        $db->exec(
+            'CREATE TABLE password_reset_tokens (
+                email VARCHAR(254) PRIMARY KEY,
+                token_hash CHAR(64) NOT NULL UNIQUE,
+                expires_at TEXT NOT NULL,
+                FOREIGN KEY (email) REFERENCES users (email) ON DELETE CASCADE
+            )'
+        );
+        $db->exec(
+            'CREATE TABLE trips (
+                id INTEGER PRIMARY KEY,
+                created_by INTEGER NOT NULL,
+                FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE RESTRICT
+            )'
+        );
+        $db->exec(
+            "INSERT INTO users (id, first_name, last_name, email, password_hash, created_at, updated_at, role, phone)
+             VALUES (1, 'Miora', 'Rand', 'miora@example.test', 'hash', 'created', 'updated', 'manager', '0340000000')"
+        );
+        $db->exec(
+            "INSERT INTO password_reset_tokens (email, token_hash, expires_at)
+             VALUES ('miora@example.test', 'token-hash', 'expires')"
+        );
+        $db->exec('INSERT INTO trips (id, created_by) VALUES (1, 1)');
+
+        $migrationPath = dirname(__DIR__, 2)
+            . '/migrations/20261211110000_allow_client_user_role.sql';
+        $sql = file_get_contents($migrationPath);
+        $this->assertIsString($sql);
+
+        $command = new MigrateCommand([]);
+        $applyMigration = new \ReflectionMethod(MigrateCommand::class, 'applyMigration');
+        $applyMigration->setAccessible(true);
+        $applyMigration->invoke($command, $db, basename($migrationPath), $sql);
+
+        $user = $db->runQuery(
+            'SELECT first_name, last_name, email, role, phone FROM users WHERE id = 1'
+        )->fetch(\PDO::FETCH_ASSOC);
+        $this->assertIsArray($user);
+        $this->assertSame('Miora', $user['first_name']);
+        $this->assertSame('Rand', $user['last_name']);
+        $this->assertSame('miora@example.test', $user['email']);
+        $this->assertSame('manager', $user['role']);
+        $this->assertSame('0340000000', $user['phone']);
+        $this->assertSame(
+            [['email' => 'miora@example.test', 'token_hash' => 'token-hash', 'expires_at' => 'expires']],
+            $db->runQuery(
+                'SELECT email, token_hash, expires_at FROM password_reset_tokens'
+            )->fetchAll(\PDO::FETCH_ASSOC)
+        );
+        $this->assertSame(1, (int) $db->fetchField('SELECT COUNT(*) FROM trips'));
+        $this->assertSame([], $db->runQuery('PRAGMA foreign_key_check')->fetchAll(\PDO::FETCH_ASSOC));
+        $this->assertSame(1, (int) $db->runQuery('PRAGMA foreign_keys')->fetchColumn());
+
+        $db->runQuery(
+            'INSERT INTO users (email, password_hash, created_at, updated_at, role)
+             VALUES (?, ?, ?, ?, ?)',
+            ['client@example.test', 'hash', 'created', 'updated', 'client']
+        );
+        $this->assertSame(2, (int) $db->fetchField('SELECT COUNT(*) FROM users'));
+    }
+
 
     public function testSplitSqlPreservesUtf8Characters(): void
     {
