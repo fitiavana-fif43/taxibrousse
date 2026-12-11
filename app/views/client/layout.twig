@@ -16,7 +16,11 @@
         <nav class="client-nav" aria-label="Navigation principale">
             <a href="{{ base_url }}">Accueil</a>
             <a href="{{ base_url }}trajets">Trajets</a>
-            <a href="{{ base_url }}mes-reservations">Mes réservations</a>
+            {% if auth_role == 'admin' %}
+                <a href="{{ base_url }}admin/reservations">Réservations</a>
+            {% else %}
+                <a href="{{ base_url }}mes-reservations">Mes réservations</a>
+            {% endif %}
             <a href="{{ base_url }}historique">Historique</a>
             <a href="{{ base_url }}profil">Mon profil</a>
         </nav>

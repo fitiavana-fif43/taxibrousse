@@ -9,6 +9,7 @@
  */
 
 use App\Controller\AuthController;
+use App\Controller\AdminReservationController;
 use App\Controller\AdminTripController;
 use App\Controller\CategoryController;
 use App\Controller\ClientPagesController;
@@ -56,6 +57,10 @@ $router->group('/admin/trajets', function (Router $router) {
     $router->get('/@id/edit', [AdminTripController::class, 'editPage']);
     $router->post('/@id/edit', [AdminTripController::class, 'update']);
     $router->post('/@id/delete', [AdminTripController::class, 'delete']);
+}, [SecurityHeadersMiddleware::class, RequireAdminMiddleware::class]);
+
+$router->group('/admin/reservations', function (Router $router) {
+    $router->get('', [AdminReservationController::class, 'index']);
 }, [SecurityHeadersMiddleware::class, RequireAdminMiddleware::class]);
 
 $router->group('/categories', function (Router $router) {

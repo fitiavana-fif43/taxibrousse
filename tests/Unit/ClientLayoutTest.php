@@ -27,6 +27,7 @@ class ClientLayoutTest extends TestCase
         $html = $this->renderHome('admin');
 
         $this->assertStringContainsString('href="/admin/trajets">Administration', $html);
+        $this->assertStringContainsString('href="/admin/reservations">Réservations', $html);
         $this->assertStringContainsString('action="/logout"', $html);
         $this->assertStringContainsString('>Déconnexion</button>', $html);
     }

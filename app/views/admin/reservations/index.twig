@@ -1,0 +1,62 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Réservations des clients · Taxi Brousse{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{{ base_url }}css/admin-reservations.css">
+{% endblock %}
+
+{% block body %}
+<main class="admin-reservations-page">
+    <nav class="admin-reservations-nav" aria-label="Navigation administration">
+        <a href="{{ base_url }}admin/trajets">← Retour à l’administration</a>
+        <a href="{{ base_url }}profil">Mon profil</a>
+    </nav>
+
+    <header class="admin-reservations-heading">
+        <p class="eyebrow">ADMINISTRATION</p>
+        <h1>Réservations des clients</h1>
+        <p>Consultez les trajets réservés et les informations des clients.</p>
+    </header>
+
+    <p class="admin-reservations-count">
+        Réservations enregistrées : <strong>{{ reservation_count }}</strong>
+    </p>
+
+    {% if reservations is empty %}
+        <p class="admin-reservations-empty">Aucune réservation client n’a été enregistrée pour le moment.</p>
+    {% else %}
+        <div class="admin-reservations-table-wrap">
+            <table class="admin-reservations-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Référence</th>
+                        <th scope="col">Client</th>
+                        <th scope="col">Trajet</th>
+                        <th scope="col">Départ</th>
+                        <th scope="col">Places</th>
+                        <th scope="col">Montant</th>
+                        <th scope="col">Réservée le</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for reservation in reservations %}
+                        <tr>
+                            <td>{{ reservation.reference }}</td>
+                            <td>
+                                <strong>{{ reservation.first_name }} {{ reservation.last_name }}</strong>
+                                <a href="mailto:{{ reservation.email }}">{{ reservation.email }}</a>
+                            </td>
+                            <td>{{ reservation.origin }} → {{ reservation.destination }}</td>
+                            <td>{{ reservation.departure_at|date('d/m/Y H:i') }}</td>
+                            <td>{{ reservation.seats }}</td>
+                            <td>{{ (reservation.seats * reservation.unit_price)|number_format(0, ',', ' ') }} Ar</td>
+                            <td>{{ reservation.created_at|date('d/m/Y H:i') }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</main>
+{% endblock %}
