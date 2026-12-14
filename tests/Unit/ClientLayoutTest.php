@@ -23,6 +23,7 @@ class ClientLayoutTest extends TestCase
         $this->assertStringContainsString('action="/logout"', $html);
         $this->assertStringContainsString('name="csrf_token" value="test-token"', $html);
         $this->assertStringContainsString('>Déconnexion</button>', $html);
+        $this->assertStringContainsString('js/network-resilient-forms.js', $html);
     }
 
     public function testAdminCanLogoutFromHomePage(): void

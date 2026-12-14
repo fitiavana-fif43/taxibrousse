@@ -34,6 +34,40 @@ class ClientPagesViewTest extends TestCase
         $this->assertStringContainsString('Hanohy hamandrika', $html);
     }
 
+    public function testReservationFormHasNetworkStatusRetryAndStableRequestToken(): void
+    {
+        $loader = new FilesystemLoader(dirname(__DIR__, 2) . '/app/views');
+        $twig = new Environment($loader);
+        $translator = new Translator();
+        $twig->addFunction(new TwigFunction('t', [$translator, 'translate']));
+
+        $html = $twig->render('reservation.twig', [
+            'base_url' => '/',
+            'language' => 'fr',
+            'auth_role' => 'client',
+            'csrf_token' => 'test-csrf-token',
+            'request_token' => str_repeat('a', 64),
+            'trajet' => [
+                'id' => 1,
+                'origin' => 'Antananarivo',
+                'destination' => 'Toamasina',
+                'departure_at' => '2026-12-15 08:00:00',
+                'arrival_at' => null,
+                'operator_name' => 'Coopérative Test',
+                'vehicle_name' => 'Minibus',
+                'price' => 45000,
+                'seats_available' => 12,
+            ],
+            'error' => null,
+            'notice' => null,
+        ]);
+
+        $this->assertStringContainsString('data-network-resilient', $html);
+        $this->assertStringContainsString('data-network-status', $html);
+        $this->assertStringContainsString('data-network-retry', $html);
+        $this->assertStringContainsString('name="request_token" value="' . str_repeat('a', 64) . '"', $html);
+    }
+
     public function testAdminTripManagementPageLinksToTheirProfile(): void
     {
         $loader = new FilesystemLoader(dirname(__DIR__, 2) . '/app/views');

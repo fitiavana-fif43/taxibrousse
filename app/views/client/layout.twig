@@ -55,3 +55,7 @@
     <footer class="client-footer">{{ t('layout.footer') }}</footer>
 </div>
 {% endblock %}
+
+{% block scripts %}
+    <script src="{{ base_url }}js/network-resilient-forms.js" defer nonce="{{ csp_nonce }}"></script>
+{% endblock %}

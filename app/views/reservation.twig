@@ -22,12 +22,25 @@
             {% if notice %}
                 <p class="message message-success" role="status">{{ notice }}</p>
             {% endif %}
-            <form method="post" action="{{ base_url }}reservation/{{ trajet.id }}">
+            <form
+                method="post"
+                action="{{ base_url }}reservation/{{ trajet.id }}"
+                data-network-resilient
+                data-message-online="{{ t('network.online') }}"
+                data-message-offline="{{ t('network.offline') }}"
+                data-message-connection-error="{{ t('network.connection_error') }}"
+                data-message-server-error="{{ t('network.server_error') }}"
+                data-message-retry-ready="{{ t('network.retry_ready') }}"
+                data-message-sending="{{ t('network.sending') }}"
+            >
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <input type="hidden" name="request_token" value="{{ request_token }}">
+                <p data-network-status role="status" aria-live="polite"></p>
+                <p data-network-error class="message message-error" role="alert" hidden></p>
                 <label for="seat-count">{{ t('booking.available_seats') }} : {{ trajet.seats_available }}</label>
                 <input id="seat-count" name="seats" type="number" min="1" max="{{ trajet.seats_available }}" value="{{ seats|default(1) }}" required>
                 <button class="client-button" type="submit">{{ t('booking.submit') }}</button>
+                <button class="client-button client-button-secondary" type="button" data-network-retry hidden>{{ t('network.retry') }}</button>
             </form>
         </div>
     </div>
