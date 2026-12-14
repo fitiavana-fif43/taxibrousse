@@ -184,3 +184,10 @@
         grid-column: auto;
     }
 }
+.admin-reset-code {
+    margin: 14px 0;
+    color: #15583d;
+    font-size: clamp(2rem, 8vw, 3rem);
+    font-weight: 800;
+    letter-spacing: .24em;
+}

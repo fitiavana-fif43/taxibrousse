@@ -51,7 +51,7 @@ That step copies `config_sample.php` → `config.php`, `.env.example` → `.env`
 cp app/config/config_sample.php app/config/config.php
 cp .env.example .env
 
-# Configure the database, and set AUTH_FROM_EMAIL / AUTH_PUBLIC_URL for reset emails
+# Configure the database, then apply pending migrations
 php runway migrate
 # → creates the application tables and applies pending migrations
 
@@ -60,7 +60,7 @@ composer start
 # → http://localhost:8000 (accueil client)
 ```
 
-Pour activer « Mot de passe oublié », renseignez dans `.env` l’adresse d’expédition (`AUTH_FROM_EMAIL`), l’origine publique (`AUTH_PUBLIC_URL`) et les paramètres SMTP (`MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_ENCRYPTION`). En développement avec Gmail, utilisez `smtp.gmail.com`, le port `587`, `tls`, l’adresse Gmail comme utilisateur et un mot de passe d’application Google (pas le mot de passe habituel du compte). L’expéditeur doit être autorisé par le fournisseur. Les valeurs d'exemple vides ne permettent pas l'envoi.
+Pour les clients, « Mot de passe oublié » enregistre une demande sans utiliser de service e-mail. Dans `/admin/password-reset-requests`, un administrateur génère un code à usage unique valable 15 minutes et le communique au client par un canal sûr. Les comptes administrateur continuent de recevoir un lien de réinitialisation par e-mail; seul ce parcours nécessite `AUTH_FROM_EMAIL`, `AUTH_PUBLIC_URL` et les paramètres SMTP (`MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_ENCRYPTION`) dans `.env`. Avec Gmail, utilisez `smtp.gmail.com`, le port `587`, `tls`, l’adresse Gmail comme utilisateur et un mot de passe d’application Google valide (pas le mot de passe habituel du compte). L’expéditeur doit être autorisé par le fournisseur.
 
 ### Base locale de démonstration
 

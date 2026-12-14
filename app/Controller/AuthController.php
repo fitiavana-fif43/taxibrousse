@@ -12,6 +12,7 @@ use flight\Session;
 use PHPMailer\PHPMailer\Exception as PHPMailerException;
 use PHPMailer\PHPMailer\PHPMailer;
 use PDO;
+use PDOException;
 use RuntimeException;
 
 class AuthController
@@ -68,6 +69,21 @@ class AuthController
 
         $token = $this->queryValue('token');
         $this->render('reset', null, null, $token);
+    }
+
+    public function resetPasswordCodePage(): void
+    {
+        if ($this->currentUser() !== null) {
+            $this->render('authenticated');
+            return;
+        }
+
+        $email = $this->normalizedEmail($this->queryValue('email'));
+        if (!$this->isValidEmail($email)) {
+            $email = '';
+        }
+
+        $this->render('reset-code', null, null, null, $email);
     }
 
     public function register(): void
@@ -193,46 +209,154 @@ class AuthController
             return;
         }
 
-        try {
-            $emailSettings = $this->resetEmailSettings();
-        } catch (RuntimeException $exception) {
-            $this->render('forgot', $exception->getMessage());
-            return;
-        }
-
         $email = $this->normalizedEmail($this->postValue('email'));
         if ($this->isValidEmail($email)) {
             $user = $this->db->runQuery(
-                'SELECT email FROM users WHERE email = ?',
+                'SELECT email, role FROM users WHERE email = ? AND is_active = 1',
                 [$email]
             )->fetch(PDO::FETCH_ASSOC);
 
-            if (is_array($user)) {
-                $token = bin2hex(random_bytes(32));
-                $tokenHash = hash('sha256', $token);
-                $expiresAt = gmdate('Y-m-d H:i:s', time() + 3600);
-
-                $this->db->runQuery('DELETE FROM password_reset_tokens WHERE email = ?', [$email]);
-                $this->db->runQuery(
-                    'INSERT INTO password_reset_tokens (email, token_hash, expires_at) VALUES (?, ?, ?)',
-                    [$email, $tokenHash, $expiresAt]
-                );
-
-                $this->sendResetEmail(
-                    $email,
-                    $token,
-                    $emailSettings['from_email'],
-                    $emailSettings['reset_base_url'],
-                    $emailSettings
-                );
+            if (is_array($user) && $user['role'] === 'client') {
+                try {
+                    $this->recordClientResetRequest($email);
+                } catch (PDOException $exception) {
+                    error_log('Unable to store a client password reset request: ' . $exception->getMessage());
+                }
+            } elseif (is_array($user) && $user['role'] === 'admin') {
+                try {
+                    $emailSettings = $this->resetEmailSettings();
+                    $this->sendAdminResetEmail($email, $emailSettings);
+                } catch (RuntimeException $exception) {
+                    error_log('Admin password reset email is unavailable: ' . $exception->getMessage());
+                }
             }
         }
 
         $this->render(
             'forgot',
             null,
-            'Si un compte correspond à cette adresse, la demande a été prise en compte. Vérifiez aussi vos courriers indésirables; si le message n’arrive pas, contactez l’administrateur du site.'
+            'Si un compte correspond à cette adresse, la demande a été prise en compte. Les demandes des clients sont vérifiées par l’administration, qui leur communiquera un code. Pour protéger les comptes, cette réponse est identique quelle que soit l’adresse.',
+            null,
+            $email
         );
+    }
+
+    public function resetPasswordWithCode(): void
+    {
+        if ($this->currentUser() !== null) {
+            $this->render('authenticated');
+            return;
+        }
+
+        if (!$this->hasValidCsrfToken()) {
+            $this->render('reset-code', 'Votre session a expiré. Veuillez réessayer.', null, null, $this->normalizedEmail($this->postValue('email')));
+            return;
+        }
+
+        $email = $this->normalizedEmail($this->postValue('email'));
+        $code = trim($this->postValue('code'));
+        $password = $this->postValue('password');
+        $confirmation = $this->postValue('password_confirmation');
+
+        if (!$this->isValidEmail($email) || preg_match('/^[0-9]{6}$/', $code) !== 1) {
+            $this->render('reset-code', 'Adresse e-mail ou code invalide, expiré ou déjà utilisé.', null, null, $email);
+            return;
+        }
+
+        if (!$this->isValidPassword($password)) {
+            $this->render('reset-code', 'Le mot de passe doit contenir au moins 12 caractères et 72 octets maximum.', null, null, $email);
+            return;
+        }
+
+        if ($password !== $confirmation) {
+            $this->render('reset-code', 'Les deux mots de passe ne correspondent pas.', null, null, $email);
+            return;
+        }
+
+        try {
+            $reset = $this->db->transaction(function (SimplePdo $db) use ($email, $code, $password): bool {
+                $selectSql = 'SELECT r.id, r.code_hash, r.expires_at, r.attempts, r.used_at
+                              FROM password_reset_requests r
+                              JOIN users u ON u.email = r.email
+                              WHERE r.email = ? AND u.role = \'client\' AND u.is_active = 1';
+                if ($this->config->get('database.driver', 'sqlite') === 'mysql') {
+                    $selectSql .= ' FOR UPDATE';
+                }
+
+                $request = $db->runQuery($selectSql, [$email])->fetch(PDO::FETCH_ASSOC);
+                $expiresAt = is_array($request) && is_string($request['expires_at'])
+                    ? strtotime($request['expires_at'] . ' UTC')
+                    : false;
+
+                if (
+                    !is_array($request)
+                    || $request['used_at'] !== null
+                    || !is_string($request['code_hash'])
+                    || (int) $request['attempts'] >= 5
+                    || $expiresAt === false
+                    || $expiresAt < time()
+                ) {
+                    return false;
+                }
+
+                if (!password_verify($code, $request['code_hash'])) {
+                    $db->runQuery(
+                        'UPDATE password_reset_requests
+                         SET attempts = attempts + 1
+                         WHERE id = ? AND used_at IS NULL AND attempts < 5',
+                        [(int) $request['id']]
+                    );
+                    return false;
+                }
+
+                $now = gmdate('Y-m-d H:i:s');
+                $consumed = $db->runQuery(
+                    'UPDATE password_reset_requests
+                     SET used_at = ?, code_hash = NULL
+                     WHERE id = ? AND used_at IS NULL AND code_hash = ? AND attempts < 5 AND expires_at >= ?',
+                    [$now, (int) $request['id'], $request['code_hash'], $now]
+                );
+                if ($consumed->rowCount() !== 1) {
+                    return false;
+                }
+
+                $updated = $db->runQuery(
+                    'UPDATE users SET password_hash = ?, updated_at = ?
+                     WHERE email = ? AND role = \'client\' AND is_active = 1',
+                    [password_hash($password, PASSWORD_DEFAULT), $now, $email]
+                );
+                if ($updated->rowCount() !== 1) {
+                    throw new RuntimeException('The password reset user could not be updated.');
+                }
+
+                $db->runQuery('DELETE FROM password_reset_tokens WHERE email = ?', [$email]);
+                return true;
+            });
+        } catch (PDOException $exception) {
+            error_log('Client password reset failed: ' . $exception->getMessage());
+            $this->render('reset-code', 'La réinitialisation a échoué. Veuillez réessayer plus tard.', null, null, $email);
+            return;
+        } catch (RuntimeException $exception) {
+            error_log('Client password reset failed: ' . $exception->getMessage());
+            $this->render('reset-code', 'La réinitialisation a échoué. Veuillez réessayer plus tard.', null, null, $email);
+            return;
+        }
+
+        if (!$reset) {
+            $this->render(
+                'reset-code',
+                'Le code est invalide, expiré ou a atteint la limite d’essais. Demandez un nouveau code à l’administration.',
+                null,
+                null,
+                $email
+            );
+            return;
+        }
+
+        $this->session->clear();
+        $this->session->regenerate(true);
+        $this->ensureCsrfToken();
+        $this->redirectWithFlash('Votre mot de passe a été modifié. Vous pouvez vous connecter.');
     }
 
     public function resetPassword(): void
@@ -257,7 +381,10 @@ class AuthController
         }
 
         $reset = $this->db->runQuery(
-            'SELECT email, token_hash, expires_at FROM password_reset_tokens WHERE token_hash = ?',
+            'SELECT r.email, r.token_hash, r.expires_at
+             FROM password_reset_tokens r
+             JOIN users u ON u.email = r.email
+             WHERE r.token_hash = ? AND u.role = \'admin\' AND u.is_active = 1',
             [hash('sha256', $token)]
         )->fetch(PDO::FETCH_ASSOC);
 
@@ -387,6 +514,70 @@ class AuthController
         $this->app->redirect($this->config->baseUrl());
     }
 
+    private function recordClientResetRequest(string $email): void
+    {
+        $request = $this->db->runQuery(
+            'SELECT id, requested_at, code_hash, expires_at, used_at
+             FROM password_reset_requests WHERE email = ?',
+            [$email]
+        )->fetch(PDO::FETCH_ASSOC);
+        if (is_array($request)) {
+            $requestedAt = strtotime((string) $request['requested_at'] . ' UTC');
+            $expiresAt = is_string($request['expires_at'])
+                ? strtotime($request['expires_at'] . ' UTC')
+                : false;
+            if (
+                $request['used_at'] === null
+                && is_string($request['code_hash'])
+                && $expiresAt !== false
+                && $expiresAt > time()
+            ) {
+                return;
+            }
+            if ($requestedAt !== false && $requestedAt > time() - 60) {
+                return;
+            }
+
+            $this->db->runQuery(
+                'UPDATE password_reset_requests
+                 SET requested_at = ?, code_hash = NULL, expires_at = NULL, attempts = 0,
+                     issued_by = NULL, used_at = NULL
+                 WHERE id = ?',
+                [gmdate('Y-m-d H:i:s'), (int) $request['id']]
+            );
+            return;
+        }
+
+        $this->db->runQuery(
+            'INSERT INTO password_reset_requests (email, requested_at) VALUES (?, ?)',
+            [$email, gmdate('Y-m-d H:i:s')]
+        );
+    }
+
+    /**
+     * @param array{from_email:string,reset_base_url:string,smtp_host:string,smtp_port:int,smtp_username:string,smtp_password:string,smtp_encryption:string} $emailSettings
+     */
+    private function sendAdminResetEmail(string $email, array $emailSettings): void
+    {
+        $token = bin2hex(random_bytes(32));
+        $tokenHash = hash('sha256', $token);
+        $expiresAt = gmdate('Y-m-d H:i:s', time() + 3600);
+
+        $this->db->runQuery('DELETE FROM password_reset_tokens WHERE email = ?', [$email]);
+        $this->db->runQuery(
+            'INSERT INTO password_reset_tokens (email, token_hash, expires_at) VALUES (?, ?, ?)',
+            [$email, $tokenHash, $expiresAt]
+        );
+
+        $this->sendResetEmail(
+            $email,
+            $token,
+            $emailSettings['from_email'],
+            $emailSettings['reset_base_url'],
+            $emailSettings
+        );
+    }
+
     private function takeFlash(): ?string
     {
         $message = $this->session->get('auth_flash');
@@ -438,6 +629,8 @@ class AuthController
         }
         if ($smtpPassword === '') {
             $missingMailSettings[] = 'MAIL_PASSWORD';
+        } elseif ($smtpHost === 'smtp.gmail.com' && strlen($smtpPassword) !== 16) {
+            $missingMailSettings[] = 'MAIL_PASSWORD (le mot de passe d’application Gmail doit contenir 16 caractères, sans espaces)';
         }
         if (!in_array($smtpEncryption, ['tls', 'ssl'], true)) {
             $missingMailSettings[] = 'MAIL_ENCRYPTION';
@@ -479,28 +672,47 @@ class AuthController
             . "\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message.";
 
         try {
-            $mailer = new PHPMailer(true);
-            $mailer->isSMTP();
-            $mailer->Host = $emailSettings['smtp_host'];
-            $mailer->Port = $emailSettings['smtp_port'];
-            $mailer->SMTPAuth = true;
-            $mailer->Username = $emailSettings['smtp_username'];
-            $mailer->Password = $emailSettings['smtp_password'];
-            $mailer->SMTPSecure = $emailSettings['smtp_encryption'] === 'ssl'
-                ? PHPMailer::ENCRYPTION_SMTPS
-                : PHPMailer::ENCRYPTION_STARTTLS;
-            $mailer->CharSet = PHPMailer::CHARSET_UTF8;
-            $mailer->setFrom($fromEmail, 'Taxi Brousse');
-            $mailer->addAddress($email);
-            $mailer->Subject = 'Réinitialisation de votre mot de passe';
-            $mailer->Body = $body;
-
-            if (!$mailer->send()) {
-                throw new PHPMailerException($mailer->ErrorInfo);
-            }
+            $this->sendResetMessage(
+                $email,
+                'Réinitialisation de votre mot de passe',
+                $body,
+                $fromEmail,
+                $emailSettings
+            );
         } catch (PHPMailerException $exception) {
             $this->db->runQuery('DELETE FROM password_reset_tokens WHERE email = ?', [$email]);
             error_log('Password reset SMTP delivery failed: ' . $exception->getMessage());
+        }
+    }
+
+    /**
+     * @param array{smtp_host:string,smtp_port:int,smtp_username:string,smtp_password:string,smtp_encryption:string} $emailSettings
+     */
+    private function sendResetMessage(
+        string $email,
+        string $subject,
+        string $body,
+        string $fromEmail,
+        array $emailSettings
+    ): void {
+        $mailer = new PHPMailer(true);
+        $mailer->isSMTP();
+        $mailer->Host = $emailSettings['smtp_host'];
+        $mailer->Port = $emailSettings['smtp_port'];
+        $mailer->SMTPAuth = true;
+        $mailer->Username = $emailSettings['smtp_username'];
+        $mailer->Password = $emailSettings['smtp_password'];
+        $mailer->SMTPSecure = $emailSettings['smtp_encryption'] === 'ssl'
+            ? PHPMailer::ENCRYPTION_SMTPS
+            : PHPMailer::ENCRYPTION_STARTTLS;
+        $mailer->CharSet = PHPMailer::CHARSET_UTF8;
+        $mailer->setFrom($fromEmail, 'Taxi Brousse');
+        $mailer->addAddress($email);
+        $mailer->Subject = $subject;
+        $mailer->Body = $body;
+
+        if (!$mailer->send()) {
+            throw new PHPMailerException($mailer->ErrorInfo);
         }
     }
 }

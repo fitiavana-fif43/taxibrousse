@@ -9,6 +9,7 @@
  */
 
 use App\Controller\AuthController;
+use App\Controller\AdminPasswordResetController;
 use App\Controller\AdminReservationController;
 use App\Controller\AdminTripController;
 use App\Controller\CategoryController;
@@ -34,6 +35,8 @@ $router->group('', function (Router $router) {
     $router->post('/forgot-password', [AuthController::class, 'requestPasswordReset']);
     $router->get('/reset-password', [AuthController::class, 'resetPasswordPage']);
     $router->post('/reset-password', [AuthController::class, 'resetPassword']);
+    $router->get('/reset-password/code', [AuthController::class, 'resetPasswordCodePage']);
+    $router->post('/reset-password/code', [AuthController::class, 'resetPasswordWithCode']);
     $router->get('/trajets', [ClientPagesController::class, 'trips']);
     $router->get('/trajets/@id', [ClientPagesController::class, 'tripDetails']);
 }, [SecurityHeadersMiddleware::class]);
@@ -57,6 +60,11 @@ $router->group('/admin/trajets', function (Router $router) {
     $router->get('/@id/edit', [AdminTripController::class, 'editPage']);
     $router->post('/@id/edit', [AdminTripController::class, 'update']);
     $router->post('/@id/delete', [AdminTripController::class, 'delete']);
+}, [SecurityHeadersMiddleware::class, RequireAdminMiddleware::class]);
+
+$router->group('/admin/password-reset-requests', function (Router $router) {
+    $router->get('', [AdminPasswordResetController::class, 'index']);
+    $router->post('/generate-code', [AdminPasswordResetController::class, 'generateCode']);
 }, [SecurityHeadersMiddleware::class, RequireAdminMiddleware::class]);
 
 $router->group('/admin/reservations', function (Router $router) {

@@ -57,6 +57,119 @@ a:hover {
     box-shadow: 0 24px 70px rgba(37, 61, 46, .09), 0 2px 8px rgba(37, 61, 46, .035);
 }
 
+.auth-card-forgot {
+    width: min(100%, 480px);
+    padding-top: 34px;
+    border-top: 4px solid var(--green);
+}
+
+.auth-card-forgot .brand-mark {
+    width: 42px;
+    height: 42px;
+    margin: 0 auto 18px;
+    border-radius: 13px;
+}
+
+.auth-card-forgot .eyebrow,
+.auth-card-forgot h1,
+.auth-card-forgot .intro {
+    text-align: center;
+}
+
+.auth-card-forgot .eyebrow {
+    margin-bottom: 12px;
+}
+
+.recovery-icon {
+    display: grid;
+    width: 68px;
+    height: 68px;
+    margin: 0 auto 18px;
+    place-items: center;
+    border: 1px solid #dcece2;
+    border-radius: 22px;
+    color: var(--green);
+    background: linear-gradient(145deg, #f3fbf5, #e8f4ec);
+    box-shadow: 0 8px 20px rgba(29, 118, 82, .08);
+}
+
+.recovery-icon svg {
+    width: 30px;
+    height: 30px;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.7;
+}
+
+.auth-card-forgot .intro {
+    max-width: 340px;
+    margin: 12px auto 25px;
+}
+
+.recovery-form {
+    gap: 12px;
+}
+
+.auth-card-forgot input {
+    min-height: 52px;
+    border-radius: 11px;
+    background: #fcfdfc;
+}
+
+.auth-card-forgot .button {
+    min-height: 52px;
+    margin-top: 7px;
+    border-radius: 11px;
+    box-shadow: 0 8px 18px rgba(29, 118, 82, .16);
+}
+
+.recovery-help {
+    display: grid;
+    grid-template-columns: 22px 1fr;
+    gap: 10px;
+    align-items: start;
+    margin-top: 20px;
+    padding: 13px 14px;
+    border: 1px solid #e4ece6;
+    border-radius: 12px;
+    color: var(--muted);
+    background: #f8faf8;
+    font-size: .82rem;
+}
+
+.recovery-help > span {
+    display: grid;
+    width: 20px;
+    height: 20px;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--green);
+    background: #e5f2e9;
+    font-size: .75rem;
+    font-weight: 800;
+}
+
+.recovery-help p {
+    margin: 0;
+}
+
+.recovery-feedback {
+    border-radius: 12px;
+    line-height: 1.55;
+}
+
+.recovery-code-link {
+    margin: 16px 0 0;
+    font-size: .88rem;
+    text-align: center;
+}
+
+.recovery-code-link a {
+    color: var(--green);
+    font-weight: 700;
+}
+
 .brand-mark {
     display: grid;
     width: 48px;

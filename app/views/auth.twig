@@ -4,13 +4,14 @@
     {% if mode == 'register' %}Créer un compte
     {% elseif mode == 'forgot' %}Mot de passe oublié
     {% elseif mode == 'reset' %}Nouveau mot de passe
+    {% elseif mode == 'reset-code' %}Réinitialisation par code
     {% elseif mode == 'authenticated' %}Session ouverte
     {% else %}Connexion{% endif %} · Taxi Brousse
 {% endblock %}
 
 {% block body %}
 <main class="auth-page">
-    <section class="auth-card" aria-labelledby="auth-title">
+    <section class="auth-card{% if mode == 'forgot' or mode == 'reset-code' %} auth-card-forgot{% endif %}" aria-labelledby="auth-title">
         <div class="brand-mark" aria-hidden="true"><span>TB</span></div>
         <p class="eyebrow">TAXI BROUSSE</p>
 
@@ -18,8 +19,17 @@
             <h1 id="auth-title">Créer votre compte</h1>
             <p class="intro">Rejoignez-nous en quelques instants.</p>
         {% elseif mode == 'forgot' %}
+            <div class="recovery-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" focusable="false">
+                    <rect x="3.5" y="5.5" width="17" height="13" rx="2"></rect>
+                    <path d="m4.5 7 7.5 6 7.5-6"></path>
+                </svg>
+            </div>
             <h1 id="auth-title">Mot de passe oublié ?</h1>
-            <p class="intro">Indiquez votre adresse e-mail pour recevoir un lien de réinitialisation.</p>
+            <p class="intro">Les demandes des clients sont vérifiées par l’administration, qui génère un code et le communique au client. Aucun e-mail n’est nécessaire pour ce parcours.</p>
+        {% elseif mode == 'reset-code' %}
+            <h1 id="auth-title">Réinitialiser avec un code</h1>
+            <p class="intro">Saisissez le code à 6 chiffres communiqué par l’administration, puis choisissez un nouveau mot de passe.</p>
         {% elseif mode == 'reset' %}
             <h1 id="auth-title">Choisissez un nouveau mot de passe</h1>
             <p class="intro">Votre nouveau mot de passe doit contenir au moins 12 caractères.</p>
@@ -35,13 +45,14 @@
             <div class="message message-error" role="alert">{{ error }}</div>
         {% endif %}
         {% if notice %}
-            <div class="message message-success" role="status">{{ notice }}</div>
+            <div class="message message-success{% if mode == 'forgot' or mode == 'reset-code' %} recovery-feedback{% endif %}" role="status">{{ notice }}</div>
         {% endif %}
 
         {% if mode == 'authenticated' %}
             {% if auth_role == 'admin' %}
                 <a class="button" href="{{ base_url }}customers">Gérer les clients</a>
                 <a class="button button-secondary" href="{{ base_url }}admin/trajets">Gérer les trajets</a>
+                <a class="button button-secondary" href="{{ base_url }}admin/password-reset-requests">Demandes de mot de passe</a>
             {% endif %}
             <form method="post" action="{{ base_url }}logout">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -63,12 +74,38 @@
                 <button class="button" type="submit">Créer mon compte</button>
             </form>
         {% elseif mode == 'forgot' %}
-            <form method="post" action="{{ base_url }}forgot-password">
+            <form class="recovery-form" method="post" action="{{ base_url }}forgot-password">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <label for="email">Adresse e-mail</label>
-                <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required>
-                <button class="button" type="submit">Envoyer le lien</button>
+                <input id="email" name="email" type="email" value="{{ email }}" placeholder="nom@exemple.com" autocomplete="email" maxlength="254" required>
+                <button class="button" type="submit">Envoyer ma demande</button>
             </form>
+            <div class="recovery-help">
+                <span aria-hidden="true">i</span>
+                <p>L’administration vérifiera votre demande et vous communiquera un code de réinitialisation. Aucun e-mail ne sera envoyé.</p>
+            </div>
+            {% if notice %}
+                <p class="recovery-code-link">
+                    <a href="{{ base_url }}reset-password/code?email={{ email|url_encode }}">Saisir mon code de réinitialisation</a>
+                </p>
+            {% endif %}
+        {% elseif mode == 'reset-code' %}
+            <form class="recovery-form" method="post" action="{{ base_url }}reset-password/code">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <label for="email">Adresse e-mail</label>
+                <input id="email" name="email" type="email" value="{{ email }}" autocomplete="email" maxlength="254" required>
+                <label for="code">Code de réinitialisation</label>
+                <input id="code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+                <label for="password">Nouveau mot de passe</label>
+                <input id="password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+                <label for="password_confirmation">Confirmer le mot de passe</label>
+                <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+                <button class="button" type="submit">Changer le mot de passe</button>
+            </form>
+            <div class="recovery-help">
+                <span aria-hidden="true">i</span>
+                <p>Le code est à usage unique et expire après 15 minutes. Si nécessaire, demandez à l’administration de le renouveler.</p>
+            </div>
         {% elseif mode == 'reset' %}
             {% if token %}
                 <form method="post" action="{{ base_url }}reset-password">
@@ -101,8 +138,8 @@
             <div class="auth-footer">
                 {% if mode == 'register' %}
                     Déjà inscrit·e ? <a href="{{ base_url }}login">Se connecter</a>
-                {% elseif mode == 'forgot' or mode == 'reset' %}
-                    <a href="{{ base_url }}login">Retour à la connexion</a>
+                {% elseif mode == 'forgot' or mode == 'reset' or mode == 'reset-code' %}
+                    <a href="{{ base_url }}login">← Retour à la connexion</a>
                 {% else %}
                     Pas encore de compte ? <a href="{{ base_url }}register">Créer un compte</a>
                 {% endif %}

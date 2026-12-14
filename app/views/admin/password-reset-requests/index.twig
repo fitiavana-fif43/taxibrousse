@@ -1,0 +1,83 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Demandes de réinitialisation · Taxi Brousse{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{{ base_url }}css/admin-trips.css">
+{% endblock %}
+
+{% block body %}
+<main class="admin-trips-page">
+    <a class="admin-trip-back" href="{{ base_url }}">← Retour à l’accueil</a>
+    <header class="admin-trips-heading">
+        <div>
+            <p class="eyebrow">ADMINISTRATION</p>
+            <h1>Demandes de mot de passe</h1>
+            <p>Examinez les demandes, générez un code, puis communiquez-le directement au client. Aucun service e-mail n’est utilisé pour les clients.</p>
+        </div>
+        <div class="admin-trip-header-actions">
+            <a class="admin-trip-profile" href="{{ base_url }}admin/trajets">Trajets</a>
+            <a class="admin-trip-profile" href="{{ base_url }}admin/reservations">Réservations</a>
+            <a class="admin-trip-profile" href="{{ base_url }}customers">Clients</a>
+        </div>
+    </header>
+
+    {% if notice %}
+        <p class="message message-success" role="status">{{ notice }}</p>
+    {% endif %}
+    {% if error %}
+        <p class="message message-error" role="alert">{{ error }}</p>
+    {% endif %}
+
+    {% if generated_code and generated_email %}
+        <section class="admin-trips-empty" aria-labelledby="generated-code-title">
+            <h2 id="generated-code-title">Code à communiquer</h2>
+            <p>Adresse du client : <strong>{{ generated_email }}</strong></p>
+            <p class="admin-reset-code" aria-label="Code de réinitialisation">{{ generated_code }}</p>
+            <p>Ce code est valable 15 minutes. Il ne sera plus affiché après avoir quitté ou actualisé cette page.</p>
+        </section>
+    {% endif %}
+
+    {% if requests is empty %}
+        <div class="admin-trips-empty">
+            <p>Aucune demande client en attente.</p>
+        </div>
+    {% else %}
+        <div class="admin-trips-table-wrap">
+            <table class="admin-trips-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Adresse e-mail</th>
+                        <th scope="col">Demande reçue</th>
+                        <th scope="col">État du code</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for request in requests %}
+                        <tr>
+                            <td>{{ request.email }}</td>
+                            <td>{{ request.requested_at|date('d/m/Y H:i', 'UTC') }} UTC</td>
+                            <td>
+                                {% if request.expires_at %}
+                                    Code émis · expire le {{ request.expires_at|date('d/m/Y H:i', 'UTC') }} UTC
+                                    · essais incorrects : {{ request.attempts }}/5
+                                {% else %}
+                                    En attente de validation
+                                {% endif %}
+                            </td>
+                            <td>
+                                <form method="post" action="{{ base_url }}admin/password-reset-requests/generate-code">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <input type="hidden" name="request_id" value="{{ request.id }}">
+                                    <button class="admin-trip-button" type="submit">Générer un code pour le client</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</main>
+{% endblock %}

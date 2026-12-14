@@ -44,6 +44,18 @@ class AuthControllerTest extends TestCase
         $this->db->runQuery(
             'CREATE TABLE password_reset_tokens (email TEXT PRIMARY KEY, token_hash TEXT, expires_at TEXT)'
         );
+        $this->db->runQuery(
+            'CREATE TABLE password_reset_requests (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                email TEXT NOT NULL UNIQUE,
+                requested_at TEXT NOT NULL,
+                code_hash TEXT,
+                expires_at TEXT,
+                attempts INTEGER NOT NULL DEFAULT 0,
+                issued_by INTEGER,
+                used_at TEXT
+            )'
+        );
 
         $this->sessionPath = sys_get_temp_dir() . '/flight-auth-test-' . bin2hex(random_bytes(8));
         $this->session = new Session([
@@ -214,8 +226,32 @@ class AuthControllerTest extends TestCase
         $this->assertSame(64, strlen((string) $this->session->get('csrf_token')));
     }
 
-    public function testPasswordResetShowsConfigurationErrorInForm(): void
+    public function testResetCodePagePrefillsEmailFromValidatedQuery(): void
     {
+        $app = $this->createApp([], ['email' => 'Person@Example.test']);
+        $app->expects($this->once())->method('render')->with(
+            'auth',
+            $this->callback(static function (array $data): bool {
+                return $data['mode'] === 'reset-code'
+                    && $data['email'] === 'person@example.test';
+            })
+        );
+
+        $controller = new AuthController(
+            $app,
+            $this->db,
+            $this->session,
+            new Config(['app' => ['base_url' => '/']])
+        );
+        $controller->resetPasswordCodePage();
+    }
+
+    public function testClientResetRequestAppearsInAdminQueueWithoutSmtp(): void
+    {
+        $this->db->runQuery(
+            'INSERT INTO users (email, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?)',
+            ['person@example.test', password_hash('old secure password', PASSWORD_DEFAULT), gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s')]
+        );
         $this->session->set('csrf_token', str_repeat('a', 64));
         $app = $this->createApp([
             'email' => 'person@example.test',
@@ -225,7 +261,9 @@ class AuthControllerTest extends TestCase
             'auth',
             $this->callback(static function (array $data): bool {
                 return $data['mode'] === 'forgot'
-                    && strpos($data['error'], 'AUTH_FROM_EMAIL') !== false;
+                    && $data['error'] === null
+                    && strpos((string) $data['notice'], 'identique') !== false
+                    && strpos((string) $data['notice'], 'administration') !== false;
             })
         );
 
@@ -237,13 +275,16 @@ class AuthControllerTest extends TestCase
         );
         $controller->requestPasswordReset();
 
-        $this->assertSame(
-            0,
-            (int) $this->db->runQuery('SELECT COUNT(*) FROM password_reset_tokens')->fetchColumn()
-        );
+        $request = $this->db->runQuery(
+            'SELECT email, code_hash, expires_at FROM password_reset_requests WHERE email = ?',
+            ['person@example.test']
+        )->fetch(\PDO::FETCH_ASSOC);
+        $this->assertIsArray($request);
+        $this->assertNull($request['code_hash']);
+        $this->assertNull($request['expires_at']);
     }
 
-    public function testPasswordResetRequiresSmtpConfiguration(): void
+    public function testUnknownEmailGetsSameGenericResetConfirmation(): void
     {
         $this->session->set('csrf_token', str_repeat('a', 64));
         $app = $this->createApp([
@@ -254,30 +295,41 @@ class AuthControllerTest extends TestCase
             'auth',
             $this->callback(static function (array $data): bool {
                 return $data['mode'] === 'forgot'
-                    && strpos($data['error'], 'MAIL_PASSWORD') !== false
-                    && strpos($data['error'], 'MAIL_HOST') === false
-                    && strpos($data['error'], 'mot de passe d’application Google') !== false;
+                    && $data['error'] === null
+                    && strpos((string) $data['notice'], 'identique') !== false;
             })
         );
 
-        $controller = new AuthController(
-            $app,
-            $this->db,
-            $this->session,
-            new Config([
-                'app' => ['env' => 'development', 'base_url' => '/'],
-                'auth' => [
-                    'from_email' => 'sender@example.test',
-                    'public_url' => 'http://localhost:8000',
-                ],
-                'mail' => [
-                    'host' => 'smtp.gmail.com',
-                    'port' => 587,
-                    'username' => 'sender@example.test',
-                    'encryption' => 'tls',
-                ],
-            ])
+        $controller = new AuthController($app, $this->db, $this->session, new Config(['app' => ['base_url' => '/']]));
+        $controller->requestPasswordReset();
+
+        $this->assertSame(
+            0,
+            (int) $this->db->runQuery('SELECT COUNT(*) FROM password_reset_requests')->fetchColumn()
         );
+    }
+
+    public function testAdminEmailResetKeepsGenericConfirmationWhenSmtpIsMissing(): void
+    {
+        $this->db->runQuery(
+            'INSERT INTO users (email, password_hash, created_at, updated_at, role) VALUES (?, ?, ?, ?, ?)',
+            ['admin@example.test', password_hash('old secure password', PASSWORD_DEFAULT), gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s'), 'admin']
+        );
+        $this->session->set('csrf_token', str_repeat('a', 64));
+        $app = $this->createApp([
+            'email' => 'admin@example.test',
+            'csrf_token' => str_repeat('a', 64),
+        ]);
+        $app->expects($this->once())->method('render')->with(
+            'auth',
+            $this->callback(static function (array $data): bool {
+                return $data['mode'] === 'forgot'
+                    && $data['error'] === null
+                    && strpos((string) $data['notice'], 'identique') !== false;
+            })
+        );
+
+        $controller = new AuthController($app, $this->db, $this->session, new Config(['app' => ['base_url' => '/']]));
         $controller->requestPasswordReset();
 
         $this->assertSame(
@@ -350,8 +402,8 @@ class AuthControllerTest extends TestCase
         $token = str_repeat('b', 64);
         $oldHash = password_hash('old secure password', PASSWORD_DEFAULT);
         $this->db->runQuery(
-            'INSERT INTO users (email, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?)',
-            ['person@example.test', $oldHash, gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s')]
+            'INSERT INTO users (email, password_hash, created_at, updated_at, role) VALUES (?, ?, ?, ?, ?)',
+            ['person@example.test', $oldHash, gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s'), 'admin']
         );
         $this->db->runQuery(
             'INSERT INTO password_reset_tokens (email, token_hash, expires_at) VALUES (?, ?, ?)',
@@ -393,8 +445,8 @@ class AuthControllerTest extends TestCase
         $token = str_repeat('c', 64);
         $oldHash = password_hash('old secure password', PASSWORD_DEFAULT);
         $this->db->runQuery(
-            'INSERT INTO users (email, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?)',
-            ['person@example.test', $oldHash, gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s')]
+            'INSERT INTO users (email, password_hash, created_at, updated_at, role) VALUES (?, ?, ?, ?, ?)',
+            ['person@example.test', $oldHash, gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s'), 'admin']
         );
         $this->db->runQuery(
             'INSERT INTO password_reset_tokens (email, token_hash, expires_at) VALUES (?, ?, ?)',
@@ -433,14 +485,210 @@ class AuthControllerTest extends TestCase
         $this->assertSame($oldHash, $user['password_hash']);
     }
 
+    public function testEmailResetTokenCannotBypassClientAdminApproval(): void
+    {
+        $token = str_repeat('d', 64);
+        $oldHash = password_hash('old secure password', PASSWORD_DEFAULT);
+        $this->db->runQuery(
+            'INSERT INTO users (email, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?)',
+            ['person@example.test', $oldHash, gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s')]
+        );
+        $this->db->runQuery(
+            'INSERT INTO password_reset_tokens (email, token_hash, expires_at) VALUES (?, ?, ?)',
+            ['person@example.test', hash('sha256', $token), gmdate('Y-m-d H:i:s', time() + 3600)]
+        );
+        $this->session->set('csrf_token', str_repeat('a', 64));
+        $app = $this->createApp([
+            'csrf_token' => str_repeat('a', 64),
+            'token' => $token,
+            'password' => 'new secure password',
+            'password_confirmation' => 'new secure password',
+        ]);
+        $app->expects($this->once())->method('render')->with(
+            'auth',
+            $this->callback(static function (array $data): bool {
+                return $data['mode'] === 'reset'
+                    && strpos($data['error'], 'invalide') !== false
+                    && $data['token'] === '';
+            })
+        );
+
+        $controller = new AuthController(
+            $app,
+            $this->db,
+            $this->session,
+            new Config(['app' => ['base_url' => '/']])
+        );
+        $controller->resetPassword();
+
+        $user = $this->db->runQuery(
+            'SELECT password_hash FROM users WHERE email = ?',
+            ['person@example.test']
+        )->fetch(\PDO::FETCH_ASSOC);
+        $this->assertSame($oldHash, $user['password_hash']);
+    }
+
+    public function testClientResetCodeChangesPasswordAndCanOnlyBeUsedOnce(): void
+    {
+        $oldHash = password_hash('old secure password', PASSWORD_DEFAULT);
+        $this->db->runQuery(
+            'INSERT INTO users (email, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?)',
+            ['person@example.test', $oldHash, gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s')]
+        );
+        $codeHash = password_hash('123456', PASSWORD_DEFAULT);
+        $this->db->runQuery(
+            'INSERT INTO password_reset_requests (email, requested_at, code_hash, expires_at)
+             VALUES (?, ?, ?, ?)',
+            ['person@example.test', gmdate('Y-m-d H:i:s'), $codeHash, gmdate('Y-m-d H:i:s', time() + 900)]
+        );
+        $this->session->set('csrf_token', str_repeat('a', 64));
+        $app = $this->createApp([
+            'csrf_token' => str_repeat('a', 64),
+            'email' => 'person@example.test',
+            'code' => '123456',
+            'password' => 'new secure password',
+            'password_confirmation' => 'new secure password',
+        ]);
+        $app->expects($this->once())->method('redirect')->with('/');
+
+        $controller = new AuthController(
+            $app,
+            $this->db,
+            $this->session,
+            new Config(['app' => ['base_url' => '/', 'env' => 'test'], 'database' => ['driver' => 'sqlite']])
+        );
+        $controller->resetPasswordWithCode();
+
+        $user = $this->db->runQuery(
+            'SELECT password_hash FROM users WHERE email = ?',
+            ['person@example.test']
+        )->fetch(\PDO::FETCH_ASSOC);
+        $request = $this->db->runQuery(
+            'SELECT code_hash, used_at FROM password_reset_requests WHERE email = ?',
+            ['person@example.test']
+        )->fetch(\PDO::FETCH_ASSOC);
+
+        $this->assertIsArray($user);
+        $this->assertNotSame($oldHash, $user['password_hash']);
+        $this->assertTrue(password_verify('new secure password', $user['password_hash']));
+        $this->assertIsArray($request);
+        $this->assertNull($request['code_hash']);
+        $this->assertNotNull($request['used_at']);
+        $this->assertNull($this->session->get('auth_email'));
+    }
+
+    public function testClientResetCodeCountsWrongCodesAndStopsAfterFiveAttempts(): void
+    {
+        $oldHash = password_hash('old secure password', PASSWORD_DEFAULT);
+        $this->db->runQuery(
+            'INSERT INTO users (email, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?)',
+            ['person@example.test', $oldHash, gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s')]
+        );
+        $this->db->runQuery(
+            'INSERT INTO password_reset_requests (email, requested_at, code_hash, expires_at, attempts)
+             VALUES (?, ?, ?, ?, 4)',
+            [
+                'person@example.test',
+                gmdate('Y-m-d H:i:s'),
+                password_hash('123456', PASSWORD_DEFAULT),
+                gmdate('Y-m-d H:i:s', time() + 900),
+            ]
+        );
+        $this->session->set('csrf_token', str_repeat('a', 64));
+        $app = $this->createApp([
+            'csrf_token' => str_repeat('a', 64),
+            'email' => 'person@example.test',
+            'code' => '000000',
+            'password' => 'new secure password',
+            'password_confirmation' => 'new secure password',
+        ]);
+        $app->expects($this->exactly(2))->method('render')->with(
+            'auth',
+            $this->callback(static function (array $data): bool {
+                return $data['mode'] === 'reset-code'
+                    && strpos($data['error'], 'limite d’essais') !== false;
+            })
+        );
+        $app->expects($this->never())->method('redirect');
+
+        $controller = new AuthController(
+            $app,
+            $this->db,
+            $this->session,
+            new Config(['app' => ['base_url' => '/', 'env' => 'test'], 'database' => ['driver' => 'sqlite']])
+        );
+        $controller->resetPasswordWithCode();
+        $controller->resetPasswordWithCode();
+
+        $request = $this->db->runQuery(
+            'SELECT attempts FROM password_reset_requests WHERE email = ?',
+            ['person@example.test']
+        )->fetch(\PDO::FETCH_ASSOC);
+        $user = $this->db->runQuery(
+            'SELECT password_hash FROM users WHERE email = ?',
+            ['person@example.test']
+        )->fetch(\PDO::FETCH_ASSOC);
+        $this->assertSame(5, (int) $request['attempts']);
+        $this->assertSame($oldHash, $user['password_hash']);
+    }
+
+    public function testClientResetCodeRejectsExpiredCode(): void
+    {
+        $oldHash = password_hash('old secure password', PASSWORD_DEFAULT);
+        $this->db->runQuery(
+            'INSERT INTO users (email, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?)',
+            ['person@example.test', $oldHash, gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s')]
+        );
+        $this->db->runQuery(
+            'INSERT INTO password_reset_requests (email, requested_at, code_hash, expires_at)
+             VALUES (?, ?, ?, ?)',
+            [
+                'person@example.test',
+                gmdate('Y-m-d H:i:s'),
+                password_hash('123456', PASSWORD_DEFAULT),
+                gmdate('Y-m-d H:i:s', time() - 60),
+            ]
+        );
+        $this->session->set('csrf_token', str_repeat('a', 64));
+        $app = $this->createApp([
+            'csrf_token' => str_repeat('a', 64),
+            'email' => 'person@example.test',
+            'code' => '123456',
+            'password' => 'new secure password',
+            'password_confirmation' => 'new secure password',
+        ]);
+        $app->expects($this->once())->method('render')->with(
+            'auth',
+            $this->callback(static function (array $data): bool {
+                return $data['mode'] === 'reset-code'
+                    && strpos($data['error'], 'expiré') !== false;
+            })
+        );
+
+        $controller = new AuthController(
+            $app,
+            $this->db,
+            $this->session,
+            new Config(['app' => ['base_url' => '/', 'env' => 'test'], 'database' => ['driver' => 'sqlite']])
+        );
+        $controller->resetPasswordWithCode();
+
+        $user = $this->db->runQuery(
+            'SELECT password_hash FROM users WHERE email = ?',
+            ['person@example.test']
+        )->fetch(\PDO::FETCH_ASSOC);
+        $this->assertSame($oldHash, $user['password_hash']);
+    }
+
     /**
      * @param array<string,string> $postData
+     * @param array<string,string> $queryData
      * @return Engine&MockObject
      */
-    private function createApp(array $postData): Engine
+    private function createApp(array $postData, array $queryData = []): Engine
     {
         $request = new Request([
-            'url' => '/',
+            'url' => $queryData === [] ? '/' : '/?' . http_build_query($queryData),
             'base' => '',
             'method' => 'POST',
             'referrer' => '',
@@ -450,7 +698,7 @@ class AuthControllerTest extends TestCase
             'user_agent' => '',
             'type' => 'application/x-www-form-urlencoded',
             'length' => 0,
-            'query' => new Collection([]),
+            'query' => new Collection($queryData),
             'data' => new Collection($postData),
             'cookies' => new Collection([]),
             'files' => new Collection([]),
