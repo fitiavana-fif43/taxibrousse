@@ -36,6 +36,11 @@ final class Config
         'DB_SSL_CA' => 'database.ssl_ca',
         'AUTH_FROM_EMAIL' => 'auth.from_email',
         'AUTH_PUBLIC_URL' => 'auth.public_url',
+        'MAIL_HOST' => 'mail.host',
+        'MAIL_PORT' => 'mail.port',
+        'MAIL_USERNAME' => 'mail.username',
+        'MAIL_PASSWORD' => 'mail.password',
+        'MAIL_ENCRYPTION' => 'mail.encryption',
     ];
 
     /**
@@ -148,6 +153,10 @@ final class Config
     {
         if ($path === 'app.debug') {
             return in_array(strtolower($raw), ['1', 'true', 'yes', 'on'], true);
+        }
+
+        if ($path === 'mail.port') {
+            return (int) $raw;
         }
 
         return $raw;

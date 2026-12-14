@@ -214,6 +214,78 @@ class AuthControllerTest extends TestCase
         $this->assertSame(64, strlen((string) $this->session->get('csrf_token')));
     }
 
+    public function testPasswordResetShowsConfigurationErrorInForm(): void
+    {
+        $this->session->set('csrf_token', str_repeat('a', 64));
+        $app = $this->createApp([
+            'email' => 'person@example.test',
+            'csrf_token' => str_repeat('a', 64),
+        ]);
+        $app->expects($this->once())->method('render')->with(
+            'auth',
+            $this->callback(static function (array $data): bool {
+                return $data['mode'] === 'forgot'
+                    && strpos($data['error'], 'AUTH_FROM_EMAIL') !== false;
+            })
+        );
+
+        $controller = new AuthController(
+            $app,
+            $this->db,
+            $this->session,
+            new Config(['app' => ['base_url' => '/']])
+        );
+        $controller->requestPasswordReset();
+
+        $this->assertSame(
+            0,
+            (int) $this->db->runQuery('SELECT COUNT(*) FROM password_reset_tokens')->fetchColumn()
+        );
+    }
+
+    public function testPasswordResetRequiresSmtpConfiguration(): void
+    {
+        $this->session->set('csrf_token', str_repeat('a', 64));
+        $app = $this->createApp([
+            'email' => 'person@example.test',
+            'csrf_token' => str_repeat('a', 64),
+        ]);
+        $app->expects($this->once())->method('render')->with(
+            'auth',
+            $this->callback(static function (array $data): bool {
+                return $data['mode'] === 'forgot'
+                    && strpos($data['error'], 'MAIL_PASSWORD') !== false
+                    && strpos($data['error'], 'MAIL_HOST') === false
+                    && strpos($data['error'], 'mot de passe d’application Google') !== false;
+            })
+        );
+
+        $controller = new AuthController(
+            $app,
+            $this->db,
+            $this->session,
+            new Config([
+                'app' => ['env' => 'development', 'base_url' => '/'],
+                'auth' => [
+                    'from_email' => 'sender@example.test',
+                    'public_url' => 'http://localhost:8000',
+                ],
+                'mail' => [
+                    'host' => 'smtp.gmail.com',
+                    'port' => 587,
+                    'username' => 'sender@example.test',
+                    'encryption' => 'tls',
+                ],
+            ])
+        );
+        $controller->requestPasswordReset();
+
+        $this->assertSame(
+            0,
+            (int) $this->db->runQuery('SELECT COUNT(*) FROM password_reset_tokens')->fetchColumn()
+        );
+    }
+
     public function testRegistrationRejectsMissingCsrfToken(): void
     {
         $this->session->set('csrf_token', str_repeat('a', 64));

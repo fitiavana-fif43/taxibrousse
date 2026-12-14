@@ -9,6 +9,8 @@ use App\Utils\CsrfToken;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
+use PHPMailer\PHPMailer\Exception as PHPMailerException;
+use PHPMailer\PHPMailer\PHPMailer;
 use PDO;
 use RuntimeException;
 
@@ -191,7 +193,13 @@ class AuthController
             return;
         }
 
-        $emailSettings = $this->resetEmailSettings();
+        try {
+            $emailSettings = $this->resetEmailSettings();
+        } catch (RuntimeException $exception) {
+            $this->render('forgot', $exception->getMessage());
+            return;
+        }
+
         $email = $this->normalizedEmail($this->postValue('email'));
         if ($this->isValidEmail($email)) {
             $user = $this->db->runQuery(
@@ -214,7 +222,8 @@ class AuthController
                     $email,
                     $token,
                     $emailSettings['from_email'],
-                    $emailSettings['reset_base_url']
+                    $emailSettings['reset_base_url'],
+                    $emailSettings
                 );
             }
         }
@@ -222,7 +231,7 @@ class AuthController
         $this->render(
             'forgot',
             null,
-            'Si un compte correspond à cette adresse, un lien de réinitialisation lui a été envoyé.'
+            'Si un compte correspond à cette adresse, la demande a été prise en compte. Vérifiez aussi vos courriers indésirables; si le message n’arrive pas, contactez l’administrateur du site.'
         );
     }
 
@@ -386,17 +395,13 @@ class AuthController
     }
 
     /**
-     * @return array{from_email:string,reset_base_url:string}
+     * @return array{from_email:string,reset_base_url:string,smtp_host:string,smtp_port:int,smtp_username:string,smtp_password:string,smtp_encryption:string}
      */
     private function resetEmailSettings(): array
     {
         $fromEmail = (string) $this->config->get('auth.from_email', '');
         if (filter_var($fromEmail, FILTER_VALIDATE_EMAIL) === false) {
-            throw new RuntimeException('Configure auth.from_email with a valid sender address to enable password reset.');
-        }
-
-        if (!function_exists('mail')) {
-            throw new RuntimeException('PHP mail delivery is not available.');
+            throw new RuntimeException('Configurez AUTH_FROM_EMAIL avec une adresse d’expédition valide pour activer la réinitialisation du mot de passe.');
         }
 
         $publicUrl = rtrim((string) $this->config->get('auth.public_url', ''), '/');
@@ -413,33 +418,89 @@ class AuthController
             || (isset($urlParts['path']) && $urlParts['path'] !== '' && $urlParts['path'] !== '/')
             || ($this->config->env() !== 'development' && $urlParts['scheme'] !== 'https')
         ) {
-            throw new RuntimeException('Configure auth.public_url with the trusted public origin for password reset links.');
+            throw new RuntimeException('Configurez AUTH_PUBLIC_URL avec l’adresse publique HTTPS de votre site pour créer les liens de réinitialisation.');
+        }
+
+        $smtpHost = trim((string) $this->config->get('mail.host', ''));
+        $smtpPort = $this->config->get('mail.port', 0);
+        $smtpUsername = trim((string) $this->config->get('mail.username', ''));
+        $smtpPassword = (string) $this->config->get('mail.password', '');
+        $smtpEncryption = strtolower(trim((string) $this->config->get('mail.encryption', '')));
+        $missingMailSettings = [];
+        if ($smtpHost === '') {
+            $missingMailSettings[] = 'MAIL_HOST';
+        }
+        if (!is_int($smtpPort) || $smtpPort < 1 || $smtpPort > 65535) {
+            $missingMailSettings[] = 'MAIL_PORT';
+        }
+        if (filter_var($smtpUsername, FILTER_VALIDATE_EMAIL) === false) {
+            $missingMailSettings[] = 'MAIL_USERNAME';
+        }
+        if ($smtpPassword === '') {
+            $missingMailSettings[] = 'MAIL_PASSWORD';
+        }
+        if (!in_array($smtpEncryption, ['tls', 'ssl'], true)) {
+            $missingMailSettings[] = 'MAIL_ENCRYPTION';
+        }
+
+        if ($missingMailSettings !== []) {
+            throw new RuntimeException(
+                'Paramètre(s) SMTP manquant(s) ou invalide(s) dans .env : '
+                . implode(', ', $missingMailSettings)
+                . '. Pour Gmail, utilisez smtp.gmail.com, le port 587, TLS et un mot de passe d’application Google.'
+            );
         }
 
         return [
             'from_email' => $fromEmail,
             'reset_base_url' => $publicUrl . $this->config->baseUrl() . 'reset-password?token=',
+            'smtp_host' => $smtpHost,
+            'smtp_port' => $smtpPort,
+            'smtp_username' => $smtpUsername,
+            'smtp_password' => $smtpPassword,
+            'smtp_encryption' => $smtpEncryption,
         ];
     }
 
+    /**
+     * @param array{smtp_host:string,smtp_port:int,smtp_username:string,smtp_password:string,smtp_encryption:string} $emailSettings
+     */
     private function sendResetEmail(
         string $email,
         string $token,
         string $fromEmail,
-        string $resetBaseUrl
+        string $resetBaseUrl,
+        array $emailSettings
     ): void {
         $resetUrl = $resetBaseUrl . rawurlencode($token);
-        $subject = '=?UTF-8?B?' . base64_encode('Réinitialisation de votre mot de passe') . '?=';
         $body = "Bonjour,\n\n"
             . "Pour choisir un nouveau mot de passe, ouvrez ce lien dans l'heure :\n"
             . $resetUrl
             . "\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message.";
-        $headers = "From: {$fromEmail}\r\n"
-            . "Content-Type: text/plain; charset=UTF-8\r\n";
 
-        if (!mail($email, $subject, $body, $headers)) {
+        try {
+            $mailer = new PHPMailer(true);
+            $mailer->isSMTP();
+            $mailer->Host = $emailSettings['smtp_host'];
+            $mailer->Port = $emailSettings['smtp_port'];
+            $mailer->SMTPAuth = true;
+            $mailer->Username = $emailSettings['smtp_username'];
+            $mailer->Password = $emailSettings['smtp_password'];
+            $mailer->SMTPSecure = $emailSettings['smtp_encryption'] === 'ssl'
+                ? PHPMailer::ENCRYPTION_SMTPS
+                : PHPMailer::ENCRYPTION_STARTTLS;
+            $mailer->CharSet = PHPMailer::CHARSET_UTF8;
+            $mailer->setFrom($fromEmail, 'Taxi Brousse');
+            $mailer->addAddress($email);
+            $mailer->Subject = 'Réinitialisation de votre mot de passe';
+            $mailer->Body = $body;
+
+            if (!$mailer->send()) {
+                throw new PHPMailerException($mailer->ErrorInfo);
+            }
+        } catch (PHPMailerException $exception) {
             $this->db->runQuery('DELETE FROM password_reset_tokens WHERE email = ?', [$email]);
-            throw new RuntimeException('The password reset email could not be sent.');
+            error_log('Password reset SMTP delivery failed: ' . $exception->getMessage());
         }
     }
 }

@@ -44,6 +44,13 @@ return [
         'from_email' => '',
         'public_url' => '',
     ],
+    'mail' => [
+        'host' => '',
+        'port' => 587,
+        'username' => '',
+        'password' => '',
+        'encryption' => 'tls',
+    ],
     'runway' => [
         'index_root' => 'public/index.php',
         'app_root' => 'app/',

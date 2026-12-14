@@ -55,10 +55,12 @@ cp .env.example .env
 php runway migrate
 # → creates the application tables and applies pending migrations
 
-# Ensure PHP mail delivery is available, then start the app
+# Start the app
 composer start
 # → http://localhost:8000 (accueil client)
 ```
+
+Pour activer « Mot de passe oublié », renseignez dans `.env` l’adresse d’expédition (`AUTH_FROM_EMAIL`), l’origine publique (`AUTH_PUBLIC_URL`) et les paramètres SMTP (`MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_ENCRYPTION`). En développement avec Gmail, utilisez `smtp.gmail.com`, le port `587`, `tls`, l’adresse Gmail comme utilisateur et un mot de passe d’application Google (pas le mot de passe habituel du compte). L’expéditeur doit être autorisé par le fournisseur. Les valeurs d'exemple vides ne permettent pas l'envoi.
 
 ### Base locale de démonstration
 

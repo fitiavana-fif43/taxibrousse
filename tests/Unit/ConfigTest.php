@@ -45,6 +45,11 @@ class ConfigTest extends TestCase
             'DB_HOST' => 'db.internal',
             'DB_PASSWORD' => 'secret',
             'DB_SSL_CA' => '/etc/ssl/provider-ca.pem',
+            'MAIL_HOST' => 'smtp.gmail.com',
+            'MAIL_PORT' => '587',
+            'MAIL_USERNAME' => 'sender@example.test',
+            'MAIL_PASSWORD' => 'app-password',
+            'MAIL_ENCRYPTION' => 'tls',
             'IGNORED_VAR' => 'nope',
         ];
 
@@ -56,6 +61,11 @@ class ConfigTest extends TestCase
         $this->assertSame('db.internal', $config->get('database.host'));
         $this->assertSame('secret', $config->get('database.password'));
         $this->assertSame('/etc/ssl/provider-ca.pem', $config->get('database.ssl_ca'));
+        $this->assertSame('smtp.gmail.com', $config->get('mail.host'));
+        $this->assertSame(587, $config->get('mail.port'));
+        $this->assertSame('sender@example.test', $config->get('mail.username'));
+        $this->assertSame('app-password', $config->get('mail.password'));
+        $this->assertSame('tls', $config->get('mail.encryption'));
         $this->assertSame('sqlite', $config->get('database.driver'));
         $this->assertArrayNotHasKey('IGNORED_VAR', $config->all());
     }
