@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Utils\Translator;
 use PHPUnit\Framework\TestCase;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
+use Twig\TwigFunction;
 
 class ClientPagesViewTest extends TestCase
 {
@@ -24,6 +26,14 @@ class ClientPagesViewTest extends TestCase
         $this->assertStringContainsString('Continuer vers la réservation', $html);
     }
 
+    public function testTripDetailsUsesTheSelectedLanguage(): void
+    {
+        $html = $this->renderTripDetails('client', 'mg');
+
+        $this->assertStringContainsString('ANTSIPIRIAN’NY DIA', $html);
+        $this->assertStringContainsString('Hanohy hamandrika', $html);
+    }
+
     public function testAdminTripManagementPageLinksToTheirProfile(): void
     {
         $loader = new FilesystemLoader(dirname(__DIR__, 2) . '/app/views');
@@ -39,15 +49,19 @@ class ClientPagesViewTest extends TestCase
         $this->assertStringContainsString('href="/profil">Mon profil</a>', $html);
     }
 
-    private function renderTripDetails(string $authRole): string
+    private function renderTripDetails(string $authRole, string $language = 'fr'): string
     {
         $loader = new FilesystemLoader(dirname(__DIR__, 2) . '/app/views');
         $twig = new Environment($loader);
+        $translator = new Translator();
+        $translator->setLanguage($language);
+        $twig->addFunction(new TwigFunction('t', [$translator, 'translate']));
 
         return $twig->render('trajet-details.twig', [
             'base_url' => '/',
             'auth_role' => $authRole,
             'csrf_token' => 'test-token',
+            'language' => $language,
             'trajet' => [
                 'id' => 1,
                 'origin' => 'Antananarivo',

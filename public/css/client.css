@@ -382,6 +382,36 @@
     max-width: 620px;
 }
 
+.preference-toggle {
+    margin: 20px 0;
+    padding: 14px;
+    border: 1px solid var(--client-line);
+    border-radius: 8px;
+}
+
+.preference-toggle legend {
+    padding: 0 6px;
+    font-weight: 700;
+}
+
+.preference-checkbox {
+    display: flex !important;
+    align-items: center;
+    gap: 10px;
+    margin: 0 !important;
+}
+
+.preference-checkbox input {
+    width: auto;
+    min-height: auto;
+    margin: 0;
+}
+
+.preference-toggle p {
+    margin-bottom: 0;
+    color: var(--client-muted);
+}
+
 .empty-state {
     padding: 24px;
     border: 1px dashed #b6c8bc;

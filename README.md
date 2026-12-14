@@ -92,6 +92,8 @@ Pour que les deux membres voient les mêmes trajets, comptes et réservations, c
 
 Les trajets sont saisis depuis `/admin/trajets` par un compte dont le rôle est `admin`. Les clients inscrits peuvent demander une réservation d’une ou plusieurs places; la disponibilité est vérifiée et les places sont bloquées pendant l’attente. Un administrateur confirme ensuite la demande depuis `/admin/reservations`. Les réservations et profils sont associés au compte connecté.
 
+Les préférences du compte (`/preferences`) enregistrent la langue (français ou malagasy) et l’activation des notifications dans `user_preferences`. Elles sont associées à l’identifiant du compte et restent donc disponibles après déconnexion et depuis un autre navigateur. Le projet ne configure pas encore d’envoi de notifications par e-mail ou par push.
+
 ### Corbeille et restauration
 
 Les suppressions de réservations, trajets, clients et catégories sont conservées dans la base avec une date de mise à la corbeille. Un administrateur peut consulter, restaurer ou supprimer définitivement ces éléments depuis `/admin/corbeille`; un gestionnaire peut consulter et restaurer uniquement les catégories. Les restaurations et suppressions définitives sont inscrites dans le journal affiché à l’administrateur. Une réservation n’est restaurée que si son client et son trajet sont actifs et si les places sont disponibles; aucun élément lié n’est restauré automatiquement. La suppression définitive d’un trajet, client ou catégorie est refusée tant que des réservations, trajets créés ou produits dépendants existent. Appliquez les migrations avec `php runway migrate` avant d’utiliser cette fonctionnalité sur une base existante.

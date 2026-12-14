@@ -7,8 +7,8 @@
     <a class="back-link" href="{{ base_url }}">← Retour à l’accueil</a>
     <div class="page-heading">
         <p class="eyebrow">VOTRE ESPACE</p>
-        <h1 id="profile-title">Mon profil</h1>
-        <p>Modifiez les informations associées à votre compte.</p>
+        <h1 id="profile-title">{{ t('profile.title') }}</h1>
+        <p>{{ t('profile.description') }}</p>
     </div>
 
     <div class="detail-card profile-card">
@@ -20,15 +20,15 @@
         {% endif %}
         <form method="post" action="{{ base_url }}profil">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <label for="first-name">Prénom</label>
+            <label for="first-name">{{ t('profile.first_name') }}</label>
             <input id="first-name" name="first_name" type="text" value="{{ profil.first_name }}" maxlength="255" required>
-            <label for="last-name">Nom</label>
+            <label for="last-name">{{ t('profile.last_name') }}</label>
             <input id="last-name" name="last_name" type="text" value="{{ profil.last_name }}" maxlength="255" required>
-            <label for="profile-email">Adresse e-mail</label>
+            <label for="profile-email">{{ t('profile.email') }}</label>
             <input id="profile-email" name="email" type="email" value="{{ profil.email }}" maxlength="254" required>
-            <label for="phone">Téléphone</label>
+            <label for="phone">{{ t('profile.phone') }}</label>
             <input id="phone" name="phone" type="tel" value="{{ profil.phone }}" maxlength="32">
-            <button class="client-button" type="submit">Enregistrer mon profil</button>
+            <button class="client-button" type="submit">{{ t('profile.save') }}</button>
         </form>
     </div>
 </section>

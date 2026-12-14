@@ -130,6 +130,46 @@ class MigrateCommandTest extends TestCase
         $this->assertCount(2, $names);
     }
 
+    public function testUserPreferencesMigrationBackfillsExistingUsersWithDefaults(): void
+    {
+        $config = new Config([
+            'database' => [
+                'driver' => 'sqlite',
+                'file_path' => $this->dbPath,
+            ],
+        ]);
+        $db = DatabaseFactory::create($config);
+        $db->exec(
+            'CREATE TABLE _migrations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL UNIQUE,
+                applied_at TEXT NOT NULL
+            )'
+        );
+        $db->exec('CREATE TABLE users (id INTEGER PRIMARY KEY)');
+        $db->exec('INSERT INTO users (id) VALUES (1), (2)');
+
+        $migrationPath = dirname(__DIR__, 2) . '/migrations/20261214120000_create_user_preferences.sql';
+        $sql = file_get_contents($migrationPath);
+        $this->assertIsString($sql);
+
+        $command = new MigrateCommand([]);
+        $applyMigration = new \ReflectionMethod(MigrateCommand::class, 'applyMigration');
+        $applyMigration->setAccessible(true);
+        $applyMigration->invoke($command, $db, basename($migrationPath), $sql);
+
+        $this->assertSame(
+            [
+                ['user_id' => 1, 'language' => 'fr', 'notifications_enabled' => 1],
+                ['user_id' => 2, 'language' => 'fr', 'notifications_enabled' => 1],
+            ],
+            $db->runQuery(
+                'SELECT user_id, language, notifications_enabled
+                 FROM user_preferences ORDER BY user_id'
+            )->fetchAll(\PDO::FETCH_ASSOC)
+        );
+    }
+
     public function testSqliteMigrationCanRebuildReferencedUsersWithoutLosingData(): void
     {
         $config = new Config([

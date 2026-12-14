@@ -65,6 +65,9 @@ VALUES
         1
     );
 
+INSERT INTO user_preferences (user_id)
+SELECT id FROM users;
+
 INSERT INTO trips (
     origin,
     destination,
@@ -133,6 +136,7 @@ INSERT INTO _migrations (name, applied_at) VALUES
     ('20261214110000_add_trash_and_restore.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     ('20261214111000_create_trash_audit_log.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     ('20261214113000_add_reservation_confirmation_status.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-    ('20261214113600_reset_automatic_reservation_confirmations.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+    ('20261214113600_reset_automatic_reservation_confirmations.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    ('20261214120000_create_user_preferences.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
 
 COMMIT;

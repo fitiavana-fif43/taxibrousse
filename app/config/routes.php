@@ -15,6 +15,7 @@ use App\Controller\CategoryController;
 use App\Controller\ClientPagesController;
 use App\Controller\CustomerController;
 use App\Controller\ProfileController;
+use App\Controller\PreferenceController;
 use App\Controller\ReservationController;
 use App\Controller\TrashController;
 use App\Middleware\ClientMiddleware;
@@ -22,6 +23,7 @@ use App\Middleware\AuthenticatedUserMiddleware;
 use App\Middleware\ManagerMiddleware;
 use App\Middleware\RequireAdminMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
+use App\Middleware\UserPreferenceMiddleware;
 use flight\net\Router;
 
 $router->group('', function (Router $router) {
@@ -37,19 +39,21 @@ $router->group('', function (Router $router) {
     $router->post('/reset-password', [AuthController::class, 'resetPassword']);
     $router->get('/trajets', [ClientPagesController::class, 'trips']);
     $router->get('/trajets/@id', [ClientPagesController::class, 'tripDetails']);
-}, [SecurityHeadersMiddleware::class]);
+}, [SecurityHeadersMiddleware::class, UserPreferenceMiddleware::class]);
 
 $router->group('', function (Router $router) {
     $router->get('/reservation/@id', [ClientPagesController::class, 'reservation']);
     $router->post('/reservation/@id', [ReservationController::class, 'create']);
     $router->get('/mes-reservations', [ReservationController::class, 'index']);
     $router->get('/historique', [ReservationController::class, 'history']);
-}, [SecurityHeadersMiddleware::class, ClientMiddleware::class]);
+}, [SecurityHeadersMiddleware::class, ClientMiddleware::class, UserPreferenceMiddleware::class]);
 
 $router->group('', function (Router $router) {
     $router->get('/profil', [ProfileController::class, 'show']);
     $router->post('/profil', [ProfileController::class, 'update']);
-}, [SecurityHeadersMiddleware::class, AuthenticatedUserMiddleware::class]);
+    $router->get('/preferences', [PreferenceController::class, 'show']);
+    $router->post('/preferences', [PreferenceController::class, 'update']);
+}, [SecurityHeadersMiddleware::class, AuthenticatedUserMiddleware::class, UserPreferenceMiddleware::class]);
 
 $router->group('/admin/trajets', function (Router $router) {
     $router->get('', [AdminTripController::class, 'index']);
@@ -58,19 +62,19 @@ $router->group('/admin/trajets', function (Router $router) {
     $router->get('/@id/edit', [AdminTripController::class, 'editPage']);
     $router->post('/@id/edit', [AdminTripController::class, 'update']);
     $router->post('/@id/delete', [AdminTripController::class, 'delete']);
-}, [SecurityHeadersMiddleware::class, RequireAdminMiddleware::class]);
+}, [SecurityHeadersMiddleware::class, RequireAdminMiddleware::class, UserPreferenceMiddleware::class]);
 
 $router->group('/admin/reservations', function (Router $router) {
     $router->get('', [AdminReservationController::class, 'index']);
     $router->post('/@id/confirm', [AdminReservationController::class, 'confirm']);
     $router->post('/@id/delete', [AdminReservationController::class, 'delete']);
-}, [SecurityHeadersMiddleware::class, RequireAdminMiddleware::class]);
+}, [SecurityHeadersMiddleware::class, RequireAdminMiddleware::class, UserPreferenceMiddleware::class]);
 
 $router->group('/admin/corbeille', function (Router $router) {
     $router->get('', [TrashController::class, 'index']);
     $router->post('/@type/@id/restaurer', [TrashController::class, 'restore']);
     $router->post('/@type/@id/supprimer-definitivement', [TrashController::class, 'permanentlyDelete']);
-}, [SecurityHeadersMiddleware::class, AuthenticatedUserMiddleware::class]);
+}, [SecurityHeadersMiddleware::class, AuthenticatedUserMiddleware::class, UserPreferenceMiddleware::class]);
 
 $router->group('/categories', function (Router $router) {
     $router->get('/new', [CategoryController::class, 'createPage']);
@@ -78,12 +82,12 @@ $router->group('/categories', function (Router $router) {
     $router->get('/@id/edit', [CategoryController::class, 'editPage']);
     $router->post('/@id/edit', [CategoryController::class, 'update']);
     $router->post('/@id/delete', [CategoryController::class, 'delete']);
-}, [SecurityHeadersMiddleware::class, ManagerMiddleware::class]);
+}, [SecurityHeadersMiddleware::class, ManagerMiddleware::class, UserPreferenceMiddleware::class]);
 
 $router->group('/categories', function (Router $router) {
     $router->get('', [CategoryController::class, 'index']);
     $router->get('/@id', [CategoryController::class, 'show']);
-}, [SecurityHeadersMiddleware::class, AuthenticatedUserMiddleware::class]);
+}, [SecurityHeadersMiddleware::class, AuthenticatedUserMiddleware::class, UserPreferenceMiddleware::class]);
 
 $router->group('/customers', function (Router $router) {
     $router->get('', [CustomerController::class, 'index']);
@@ -91,4 +95,4 @@ $router->group('/customers', function (Router $router) {
     $router->post('/@id', [CustomerController::class, 'update']);
     $router->post('/@id/delete', [CustomerController::class, 'delete']);
     $router->get('/@id', [CustomerController::class, 'show']);
-}, [SecurityHeadersMiddleware::class, RequireAdminMiddleware::class]);
+}, [SecurityHeadersMiddleware::class, RequireAdminMiddleware::class, UserPreferenceMiddleware::class]);

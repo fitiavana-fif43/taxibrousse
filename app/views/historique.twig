@@ -4,11 +4,11 @@
 
 {% block client_content %}
 <section class="client-section" aria-labelledby="history-title">
-    <a class="back-link" href="{{ base_url }}">← Retour à l’accueil</a>
+    <a class="back-link" href="{{ base_url }}">{{ t('common.back_home') }}</a>
     <div class="page-heading">
         <p class="eyebrow">VOTRE ESPACE</p>
-        <h1 id="history-title">Historique des réservations</h1>
-        <p>Consultez les trajets déjà effectués.</p>
+        <h1 id="history-title">{{ t('history.title') }}</h1>
+        <p>{{ t('history.description') }}</p>
     </div>
 
     {% for reservation in reservations %}
@@ -19,17 +19,17 @@
                 <p>{{ reservation.departure_at|date('d/m/Y H:i') }} · {{ reservation.seats }} place(s)</p>
                 <p>{{ (reservation.seats * reservation.unit_price)|number_format(0, ',', ' ') }} Ar</p>
                 <p>
-                    Statut :
+                    {{ t('reservations.status') }} :
                     {% if reservation.status == 'pending' %}
-                        En attente de confirmation
+                        {{ t('history.pending') }}
                     {% else %}
-                        Confirmée
+                        {{ t('reservations.confirmed') }}
                     {% endif %}
                 </p>
             </div>
         </article>
     {% else %}
-        <p class="empty-state">Aucun trajet passé de démonstration à afficher.</p>
+        <p class="empty-state">{{ t('history.empty') }}</p>
     {% endfor %}
 </section>
 {% endblock %}

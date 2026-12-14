@@ -22,6 +22,15 @@ CREATE TABLE users (
     deleted_at TEXT
 );
 
+CREATE TABLE user_preferences (
+    user_id INTEGER PRIMARY KEY,
+    language TEXT NOT NULL DEFAULT 'fr'
+        CHECK (language IN ('fr', 'mg')),
+    notifications_enabled INTEGER NOT NULL DEFAULT 1
+        CHECK (notifications_enabled IN (0, 1)),
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
 CREATE TABLE password_reset_tokens (
     email VARCHAR(254) PRIMARY KEY,
     token_hash CHAR(64) NOT NULL UNIQUE,

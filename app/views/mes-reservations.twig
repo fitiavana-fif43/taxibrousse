@@ -4,11 +4,11 @@
 
 {% block client_content %}
 <section class="client-section" aria-labelledby="bookings-title">
-    <a class="back-link" href="{{ base_url }}">← Retour à l’accueil</a>
+    <a class="back-link" href="{{ base_url }}">{{ t('common.back_home') }}</a>
     <div class="page-heading">
         <p class="eyebrow">VOTRE ESPACE</p>
-        <h1 id="bookings-title">Mes réservations</h1>
-        <p>Retrouvez vos réservations à venir.</p>
+        <h1 id="bookings-title">{{ t('reservations.title') }}</h1>
+        <p>{{ t('reservations.description') }}</p>
     </div>
 
     {% if notice %}
@@ -23,18 +23,18 @@
                 <p>{{ reservation.departure_at|date('d/m/Y H:i') }}</p>
                 <p>{{ reservation.seats }} place(s) · {{ (reservation.seats * reservation.unit_price)|number_format(0, ',', ' ') }} Ar</p>
                 <p>
-                    Statut :
+                    {{ t('reservations.status') }} :
                     {% if reservation.status == 'pending' %}
-                        En attente de confirmation par l’administrateur
+                        {{ t('reservations.pending') }}
                     {% else %}
-                        Confirmée
+                        {{ t('reservations.confirmed') }}
                     {% endif %}
                 </p>
             </div>
-            <a class="client-button client-button-secondary" href="{{ base_url }}trajets/{{ reservation.trip_id }}">Voir le trajet</a>
+            <a class="client-button client-button-secondary" href="{{ base_url }}trajets/{{ reservation.trip_id }}">{{ t('reservations.view_trip') }}</a>
         </article>
     {% else %}
-        <p class="empty-state">Aucune réservation de démonstration à afficher.</p>
+        <p class="empty-state">{{ t('reservations.empty') }}</p>
     {% endfor %}
 </section>
 {% endblock %}
