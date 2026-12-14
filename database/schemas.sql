@@ -18,7 +18,8 @@ CREATE TABLE users (
         CHECK (role IN ('client', 'user', 'manager', 'admin')),
     is_active INTEGER NOT NULL DEFAULT 1
         CHECK (is_active IN (0, 1)),
-    phone VARCHAR(32) NOT NULL DEFAULT ''
+    phone VARCHAR(32) NOT NULL DEFAULT '',
+    deleted_at TEXT
 );
 
 CREATE TABLE password_reset_tokens (
@@ -39,7 +40,8 @@ CREATE TABLE posts (
 CREATE TABLE categories (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL UNIQUE
-        CHECK (length(trim(name)) > 0)
+        CHECK (length(trim(name)) > 0),
+    deleted_at TEXT
 );
 
 CREATE TABLE products (
@@ -72,6 +74,7 @@ CREATE TABLE trips (
     created_by INTEGER NOT NULL,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
+    deleted_at TEXT,
     CHECK (arrival_at IS NULL OR arrival_at > departure_at),
     FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE RESTRICT
 );
@@ -87,9 +90,27 @@ CREATE TABLE reservations (
     seats INTEGER NOT NULL CHECK (typeof(seats) = 'integer' AND seats > 0),
     unit_price INTEGER NOT NULL CHECK (typeof(unit_price) = 'integer' AND unit_price > 0),
     created_at TEXT NOT NULL,
+    deleted_at TEXT,
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE RESTRICT,
     FOREIGN KEY (trip_id) REFERENCES trips (id) ON DELETE RESTRICT
 );
 
 CREATE INDEX idx_reservations_user_created ON reservations (user_id, created_at);
 CREATE INDEX idx_reservations_trip_id ON reservations (trip_id);
+CREATE INDEX idx_reservations_deleted_at ON reservations (deleted_at);
+CREATE INDEX idx_trips_deleted_at ON trips (deleted_at);
+CREATE INDEX idx_users_deleted_at ON users (deleted_at);
+CREATE INDEX idx_categories_deleted_at ON categories (deleted_at);
+
+CREATE TABLE trash_audit_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    action TEXT NOT NULL CHECK (action IN ('restore', 'permanent_delete')),
+    item_type TEXT NOT NULL,
+    item_id INTEGER NOT NULL,
+    item_label TEXT NOT NULL,
+    actor_user_id INTEGER,
+    actor_email TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX idx_trash_audit_log_created_at ON trash_audit_log (created_at);

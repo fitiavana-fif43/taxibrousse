@@ -74,7 +74,7 @@ Cette procédure est réservée à une base vierge; ne l'exécutez pas sur une b
 
 ### Gestion des clients
 
-Les clients sont des comptes de la table `users` avec le rôle `client`; l’inscription publique crée ces comptes avec un mot de passe haché. Seuls les comptes `admin` peuvent consulter, rechercher, modifier ou supprimer les clients depuis `/customers`. Les modifications et suppressions sont protégées par CSRF; la suppression se fait par POST.
+Les clients sont des comptes de la table `users` avec le rôle `client`; l’inscription publique crée ces comptes avec un mot de passe haché. Seuls les comptes `admin` peuvent consulter, rechercher, modifier ou mettre les clients à la corbeille depuis `/customers`. Les modifications et suppressions sont protégées par CSRF; la suppression se fait par POST.
 
 Pour attribuer le rôle administrateur à un compte de confiance déjà inscrit, exécutez une fois cette requête dans la console SQL de la base en remplaçant l’adresse par celle du compte voulu :
 
@@ -90,7 +90,11 @@ Les scripts `database/schemas.sql` et `database/seed.sql` servent à reconstruir
 
 Pour que les deux membres voient les mêmes trajets, comptes et réservations, configurez une base MySQL hébergée. Dans le fichier `.env` **privé de chaque membre**, utilisez les mêmes valeurs `DB_DRIVER=mysql`, `DB_HOST`, `DB_DATABASE`, `DB_USERNAME` et `DB_PASSWORD`. Si le fournisseur remet un certificat CA, configurez aussi son chemin local dans `DB_SSL_CA`. Ne mettez jamais les identifiants de connexion dans Git. Créez la base chez le fournisseur, puis lancez `php runway migrate` une seule fois après avoir configuré l’accès. Réglez `APP_TIMEZONE` sur le fuseau horaire des départs.
 
-Les trajets sont saisis depuis `/admin/trajets` par un compte dont le rôle est `admin`. Les clients inscrits peuvent réserver une ou plusieurs places; la disponibilité est vérifiée et mise à jour dans la même transaction que la réservation. La confirmation est immédiate, sans paiement en ligne ni annulation dans cette version. Les réservations et profils sont associés au compte connecté.
+Les trajets sont saisis depuis `/admin/trajets` par un compte dont le rôle est `admin`. Les clients inscrits peuvent réserver une ou plusieurs places; la disponibilité est vérifiée et mise à jour dans la même transaction que la réservation. La confirmation est immédiate, sans paiement en ligne. Les réservations et profils sont associés au compte connecté.
+
+### Corbeille et restauration
+
+Les suppressions de réservations, trajets, clients et catégories sont conservées dans la base avec une date de mise à la corbeille. Un administrateur peut consulter, restaurer ou supprimer définitivement ces éléments depuis `/admin/corbeille`; un gestionnaire peut consulter et restaurer uniquement les catégories. Les restaurations et suppressions définitives sont inscrites dans le journal affiché à l’administrateur. Une réservation n’est restaurée que si son client et son trajet sont actifs et si les places sont disponibles; aucun élément lié n’est restauré automatiquement. La suppression définitive d’un trajet, client ou catégorie est refusée tant que des réservations, trajets créés ou produits dépendants existent. Appliquez les migrations avec `php runway migrate` avant d’utiliser cette fonctionnalité sur une base existante.
 
 SQLite reste le choix local par défaut. Il n’est pas synchronisé entre ordinateurs; ne versionnez ni `database.sqlite` ni de vraies données clients. Pour des données réelles, utilisez un fournisseur de base qui protège l’accès réseau et prenez des sauvegardes.
 

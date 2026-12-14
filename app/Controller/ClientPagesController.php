@@ -98,7 +98,7 @@ class ClientPagesController
         $sql = 'SELECT id, origin, destination, departure_at, arrival_at, operator_name,
                        vehicle_name, price, capacity, seats_available
                 FROM trips
-                WHERE departure_at >= ? AND seats_available > 0
+                WHERE deleted_at IS NULL AND departure_at >= ? AND seats_available > 0
                 ORDER BY departure_at ASC';
         if ($limit !== null) {
             $sql .= ' LIMIT ' . $limit;
@@ -126,7 +126,7 @@ class ClientPagesController
             'SELECT id, origin, destination, departure_at, arrival_at, operator_name,
                     vehicle_name, price, capacity, seats_available
              FROM trips
-             WHERE id = ?',
+             WHERE id = ? AND deleted_at IS NULL',
             [$tripId]
         )->fetch(PDO::FETCH_ASSOC);
 

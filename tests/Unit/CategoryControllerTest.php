@@ -162,7 +162,7 @@ class CategoryControllerTest extends TestCase
         $this->assertSame('Produits de voyage', $this->db->fetchField('SELECT name FROM categories'));
     }
 
-    public function testDeleteRemovesAnUnusedCategory(): void
+    public function testDeleteMovesAnUnusedCategoryToTrash(): void
     {
         $this->db->runQuery('INSERT INTO categories (name) VALUES (?)', ['Boissons']);
         $app = $this->createApp('POST', [], ['csrf_token' => str_repeat('a', 64)]);
@@ -170,7 +170,8 @@ class CategoryControllerTest extends TestCase
 
         $this->createController($app)->delete(1);
 
-        $this->assertSame(0, (int) $this->db->fetchField('SELECT COUNT(*) FROM categories'));
+        $this->assertNotNull($this->db->fetchField('SELECT deleted_at FROM categories WHERE id = 1'));
+        $this->assertSame(1, (int) $this->db->fetchField('SELECT COUNT(*) FROM categories'));
     }
 
     public function testDeleteRejectsACategoryThatHasProducts(): void
@@ -287,5 +288,7 @@ class CategoryControllerTest extends TestCase
                 $this->db->exec($statement);
             }
         }
+
+        $this->db->exec('ALTER TABLE categories ADD COLUMN deleted_at TEXT NULL');
     }
 }

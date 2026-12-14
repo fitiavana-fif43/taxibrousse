@@ -21,7 +21,10 @@
     </form>
 
     {% if is_manager %}
-        <p><a href="{{ base_url }}categories/new">Ajouter une catégorie</a></p>
+        <p>
+            <a href="{{ base_url }}categories/new">Ajouter une catégorie</a>
+            <a href="{{ base_url }}admin/corbeille">Corbeille des catégories</a>
+        </p>
     {% endif %}
 
     {% if categories is empty %}

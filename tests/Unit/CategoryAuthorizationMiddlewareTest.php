@@ -35,7 +35,8 @@ class CategoryAuthorizationMiddlewareTest extends TestCase
                 id INTEGER PRIMARY KEY,
                 email TEXT NOT NULL UNIQUE,
                 role TEXT NOT NULL CHECK (role IN ('client', 'user', 'manager', 'admin')),
-                is_active INTEGER NOT NULL DEFAULT 1
+                is_active INTEGER NOT NULL DEFAULT 1,
+                deleted_at TEXT
             )"
         );
         $this->db->runQuery(

@@ -42,14 +42,16 @@ class AdminTripControllerTest extends TestCase
                 seats_available INTEGER NOT NULL,
                 created_by INTEGER NOT NULL,
                 created_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL
+                updated_at TEXT NOT NULL,
+                deleted_at TEXT
             )'
         );
         $this->db->runQuery(
             'CREATE TABLE reservations (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 trip_id INTEGER NOT NULL,
-                seats INTEGER NOT NULL
+                seats INTEGER NOT NULL,
+                deleted_at TEXT
             )'
         );
 

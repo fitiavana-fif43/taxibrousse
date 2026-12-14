@@ -171,7 +171,8 @@ class CategoryController
         }
 
         try {
-            $category->delete();
+            $category->deleted_at = gmdate('Y-m-d H:i:s');
+            $category->update();
         } catch (PDOException $exception) {
             if (!$this->isForeignKeyViolation($exception)) {
                 throw $exception;
@@ -226,7 +227,7 @@ class CategoryController
         }
 
         $category = new Category($this->db);
-        $category->find($categoryId);
+        $category->isNull('deleted_at')->find($categoryId);
         if (!$category->isHydrated()) {
             $this->app->halt(404, 'Catégorie introuvable.');
             return null;
@@ -260,7 +261,7 @@ class CategoryController
     private function hasDuplicateName(string $name, ?int $exceptId = null): bool
     {
         $category = new Category($this->db);
-        $category->eq('name', $name)->find();
+        $category->eq('name', $name)->isNull('deleted_at')->find();
         return $category->isHydrated() && (int) $category->id !== $exceptId;
     }
 

@@ -36,7 +36,8 @@ class ClientPagesControllerTest extends TestCase
                 vehicle_name TEXT NOT NULL,
                 price INTEGER NOT NULL,
                 capacity INTEGER NOT NULL,
-                seats_available INTEGER NOT NULL
+                seats_available INTEGER NOT NULL,
+                deleted_at TEXT
             )'
         );
         $this->db->runQuery(
@@ -175,6 +176,19 @@ class ClientPagesControllerTest extends TestCase
         $app->expects($this->never())->method('render');
 
         (new ClientPagesController($app, $this->db, $this->session))->tripDetails('unknown');
+    }
+
+    public function testDeletedTripIsNotShownToClients(): void
+    {
+        $this->db->runQuery(
+            'UPDATE trips SET deleted_at = ? WHERE id = ?',
+            [gmdate('Y-m-d H:i:s'), 1]
+        );
+        $app = $this->createApp();
+        $app->expects($this->once())->method('halt')->with(404, 'Trajet introuvable.');
+        $app->expects($this->never())->method('render');
+
+        (new ClientPagesController($app, $this->db, $this->session))->tripDetails(1);
     }
 
     /**

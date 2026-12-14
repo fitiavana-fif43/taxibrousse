@@ -11,6 +11,7 @@ use flight\ActiveRecord;
  *
  * @property int    $id
  * @property string $name
+ * @property string|null $deleted_at
  */
 class Category extends ActiveRecord
 {
@@ -31,6 +32,6 @@ class Category extends ActiveRecord
             $this->like('name', '%' . $term . '%');
         }
 
-        return $this->orderByColumn('name', 'ASC')->findAll();
+        return $this->isNull('deleted_at')->orderByColumn('name', 'ASC')->findAll();
     }
 }

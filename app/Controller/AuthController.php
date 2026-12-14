@@ -150,7 +150,8 @@ class AuthController
         $email = $this->normalizedEmail($this->postValue('email'));
         $password = $this->postValue('password');
         $user = $this->db->runQuery(
-            'SELECT id, email, password_hash, role, is_active FROM users WHERE email = ?',
+            'SELECT id, email, password_hash, role, is_active FROM users
+             WHERE email = ? AND deleted_at IS NULL',
             [$email]
         )->fetch(PDO::FETCH_ASSOC);
 
@@ -195,7 +196,7 @@ class AuthController
         $email = $this->normalizedEmail($this->postValue('email'));
         if ($this->isValidEmail($email)) {
             $user = $this->db->runQuery(
-                'SELECT email FROM users WHERE email = ?',
+                'SELECT email FROM users WHERE email = ? AND deleted_at IS NULL',
                 [$email]
             )->fetch(PDO::FETCH_ASSOC);
 

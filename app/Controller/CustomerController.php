@@ -43,6 +43,7 @@ class CustomerController
                 'SELECT id, first_name, last_name, email, created_at
                  FROM users
                  WHERE role IN (\'client\', \'user\')
+                   AND deleted_at IS NULL
                    AND (first_name LIKE ? OR last_name LIKE ? OR email LIKE ?)
                  ORDER BY last_name COLLATE NOCASE, first_name COLLATE NOCASE, id',
                 [$pattern, $pattern, $pattern]
@@ -173,7 +174,7 @@ class CustomerController
             $statement = $this->db->runQuery(
                 'UPDATE users
                  SET first_name = ?, last_name = ?, email = ?, updated_at = ?
-                 WHERE id = ? AND role IN (\'client\', \'user\')',
+                 WHERE id = ? AND role IN (\'client\', \'user\') AND deleted_at IS NULL',
                 [
                     $customer['first_name'],
                     $customer['last_name'],
@@ -220,22 +221,33 @@ class CustomerController
         }
 
         try {
-            $statement = $this->db->runQuery(
-                'DELETE FROM users WHERE id = ? AND role IN (\'client\', \'user\')',
+            $this->db->beginTransaction();
+            $this->db->runQuery(
+                'DELETE FROM password_reset_tokens
+                 WHERE email = (SELECT email FROM users WHERE id = ?)',
                 [$customerId]
             );
+            $statement = $this->db->runQuery(
+                'UPDATE users SET deleted_at = ?
+                 WHERE id = ? AND role IN (\'client\', \'user\') AND deleted_at IS NULL',
+                [gmdate('Y-m-d H:i:s'), $customerId]
+            );
+            if ($statement->rowCount() !== 1) {
+                $this->db->rollBack();
+                $this->app->halt(404, 'Client introuvable.');
+                return;
+            }
+            $this->db->commit();
         } catch (PDOException $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
             $this->logDatabaseError('delete', $exception);
             $this->session->set(
                 'customer_flash_error',
                 'Ce client ne peut pas être supprimé pour le moment.'
             );
             $this->app->redirect($this->config->baseUrl() . 'customers');
-            return;
-        }
-
-        if ($statement->rowCount() !== 1) {
-            $this->app->halt(404, 'Client introuvable.');
             return;
         }
 
@@ -257,7 +269,7 @@ class CustomerController
         $customer = $this->db->runQuery(
             'SELECT id, first_name, last_name, email, created_at, updated_at, role, is_active
              FROM users
-             WHERE id = ? AND role IN (\'client\', \'user\')',
+             WHERE id = ? AND role IN (\'client\', \'user\') AND deleted_at IS NULL',
             [$customerId]
         )->fetch(PDO::FETCH_ASSOC);
 

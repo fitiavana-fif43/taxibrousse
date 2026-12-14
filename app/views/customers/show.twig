@@ -53,9 +53,9 @@
         <div class="customer-detail-actions">
             <a class="button button-secondary" href="{{ base_url }}customers">Retour à la liste</a>
             <a class="button button-secondary" href="{{ base_url }}customers/{{ customer.id }}/edit">Modifier</a>
-            <form class="customer-delete-form" method="post" action="{{ base_url }}customers/{{ customer.id }}/delete" data-confirm="Supprimer {{ customer.first_name }} {{ customer.last_name }} ?">
+            <form class="customer-delete-form" method="post" action="{{ base_url }}customers/{{ customer.id }}/delete" data-confirm="Mettre {{ customer.first_name }} {{ customer.last_name }} dans la corbeille ?">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                <button class="button button-danger" type="submit">Supprimer</button>
+                <button class="button button-danger" type="submit">Mettre à la corbeille</button>
             </form>
         </div>
     </section>

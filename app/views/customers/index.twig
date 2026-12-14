@@ -16,6 +16,7 @@
                 <h1 id="customers-title">Clients</h1>
                 <p class="customer-intro">Consultez et gérez les clients enregistrés.</p>
             </div>
+            <a class="button button-secondary" href="{{ base_url }}admin/corbeille">Corbeille</a>
         </div>
 
         {% if notice %}
@@ -66,9 +67,9 @@
                                 <td class="customer-actions">
                                     <a class="button button-secondary" href="{{ base_url }}customers/{{ customer.id }}">Voir les détails</a>
                                     <a class="button button-secondary" href="{{ base_url }}customers/{{ customer.id }}/edit">Modifier</a>
-                                    <form class="customer-delete-form" method="post" action="{{ base_url }}customers/{{ customer.id }}/delete" data-confirm="Supprimer {{ customer.first_name }} {{ customer.last_name }} ?">
+                                    <form class="customer-delete-form" method="post" action="{{ base_url }}customers/{{ customer.id }}/delete" data-confirm="Mettre {{ customer.first_name }} {{ customer.last_name }} dans la corbeille ?">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                        <button class="button button-danger" type="submit">Supprimer</button>
+                                        <button class="button button-danger" type="submit">Mettre à la corbeille</button>
                                     </form>
                                 </td>
                             </tr>

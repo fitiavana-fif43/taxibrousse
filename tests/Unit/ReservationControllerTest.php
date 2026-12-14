@@ -42,7 +42,8 @@ class ReservationControllerTest extends TestCase
                 vehicle_name TEXT NOT NULL,
                 price INTEGER NOT NULL,
                 capacity INTEGER NOT NULL,
-                seats_available INTEGER NOT NULL
+                seats_available INTEGER NOT NULL,
+                deleted_at TEXT
             )'
         );
         $this->db->runQuery(
@@ -54,7 +55,8 @@ class ReservationControllerTest extends TestCase
                 trip_id INTEGER NOT NULL,
                 seats INTEGER NOT NULL,
                 unit_price INTEGER NOT NULL,
-                created_at TEXT NOT NULL
+                created_at TEXT NOT NULL,
+                deleted_at TEXT
             )'
         );
         $this->db->runQuery(

@@ -1,0 +1,113 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Corbeille · Taxi Brousse{% endblock %}
+
+{% block body %}
+<main class="card">
+    <p class="muted"><a href="{{ return_url }}">← Retour</a></p>
+    <h1>Corbeille</h1>
+    <p class="muted">
+        Les éléments dont la date de suppression est renseignée sont conservés ici.
+        Une réservation ne peut être restaurée que si son client et son trajet sont actifs et que des places restent disponibles.
+        Les données liées ne sont jamais restaurées automatiquement : restaurez d’abord les éléments parents.
+    </p>
+    {% if auth_role == 'admin' %}
+        <p class="muted">La suppression définitive est irréversible; les éléments liés doivent d’abord être supprimés définitivement.</p>
+    {% endif %}
+
+    {% if notice %}
+        <p class="message message-success" role="status">{{ notice }}</p>
+    {% endif %}
+    {% if error %}
+        <p class="message message-error" role="alert">{{ error }}</p>
+    {% endif %}
+
+    {% if items is empty %}
+        <p class="muted">La corbeille est vide.</p>
+    {% else %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Type</th>
+                        <th scope="col">Élément</th>
+                        <th scope="col">Supprimé le</th>
+                        <th scope="col">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                        <tr>
+                            <td>{{ item.type }}</td>
+                            <td>{{ item.label }}</td>
+                            <td>{{ item.deleted_at|date('d/m/Y H:i', 'UTC') }}</td>
+                            <td>
+                                <form method="post" action="{{ base_url }}admin/corbeille/{{ item.kind }}/{{ item.id }}/restaurer">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <button type="submit">Restaurer</button>
+                                </form>
+                                {% if auth_role == 'admin' %}
+                                    <form method="post" action="{{ base_url }}admin/corbeille/{{ item.kind }}/{{ item.id }}/supprimer-definitivement" data-confirm="Cette suppression est définitive et ne pourra pas être annulée. Continuer ?">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                        <button type="submit">Supprimer définitivement</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    {% if auth_role == 'admin' %}
+        <section aria-labelledby="trash-audit-title">
+            <h2 id="trash-audit-title">Journal des restaurations et suppressions définitives</h2>
+            {% if audit_log is empty %}
+                <p class="muted">Aucune opération enregistrée.</p>
+            {% else %}
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">Date</th>
+                                <th scope="col">Opération</th>
+                                <th scope="col">Type</th>
+                                <th scope="col">Élément</th>
+                                <th scope="col">Administrateur</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for entry in audit_log %}
+                                <tr>
+                                    <td>{{ entry.created_at|date('d/m/Y H:i', 'UTC') }}</td>
+                                    <td>
+                                        {% if entry.action == 'restore' %}
+                                            Restauration
+                                        {% else %}
+                                            Suppression définitive
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if entry.item_type == 'reservation' %}
+                                            Réservation
+                                        {% elseif entry.item_type == 'trip' %}
+                                            Trajet
+                                        {% elseif entry.item_type == 'customer' %}
+                                            Client
+                                        {% else %}
+                                            Catégorie
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ entry.item_label }} (#{{ entry.item_id }})</td>
+                                    <td>{{ entry.actor_email }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </section>
+    {% endif %}
+</main>
+{% endblock %}

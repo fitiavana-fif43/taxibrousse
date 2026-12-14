@@ -18,6 +18,7 @@
         <div class="admin-trip-header-actions">
             <a class="admin-trip-profile" href="{{ base_url }}customers">Clients inscrits</a>
             <a class="admin-trip-profile" href="{{ base_url }}admin/reservations">Réservations</a>
+            <a class="admin-trip-profile" href="{{ base_url }}admin/corbeille">Corbeille</a>
             <a class="admin-trip-profile" href="{{ base_url }}profil">Mon profil</a>
             <a class="admin-trip-button" href="{{ base_url }}admin/trajets/new">Ajouter un trajet</a>
         </div>
@@ -58,9 +59,9 @@
                             <td>{{ trip.seats_available }} / {{ trip.capacity }} disponibles ({{ trip.reserved_seats }} réservées)</td>
                             <td class="admin-trip-actions">
                                 <a href="{{ base_url }}admin/trajets/{{ trip.id }}/edit">Modifier</a>
-                                <form method="post" action="{{ base_url }}admin/trajets/{{ trip.id }}/delete" data-confirm="Supprimer ce trajet ? Les trajets déjà réservés ne peuvent pas être supprimés.">
+                                <form method="post" action="{{ base_url }}admin/trajets/{{ trip.id }}/delete" data-confirm="Déplacer ce trajet dans la corbeille ?">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                    <button type="submit">Supprimer</button>
+                                    <button type="submit">Mettre à la corbeille</button>
                                 </form>
                             </td>
                         </tr>

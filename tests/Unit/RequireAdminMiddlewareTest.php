@@ -30,7 +30,8 @@ class RequireAdminMiddlewareTest extends TestCase
             'CREATE TABLE users (
                 id INTEGER PRIMARY KEY,
                 role TEXT NOT NULL,
-                is_active INTEGER NOT NULL DEFAULT 1
+                is_active INTEGER NOT NULL DEFAULT 1,
+                deleted_at TEXT
             )'
         );
         $this->db->runQuery(

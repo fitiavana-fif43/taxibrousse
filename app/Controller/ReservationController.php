@@ -87,7 +87,8 @@ class ReservationController
         try {
             $this->db->beginTransaction();
 
-            $lockQuery = 'SELECT price, seats_available, departure_at FROM trips WHERE id = ?';
+            $lockQuery = 'SELECT price, seats_available, departure_at FROM trips
+                          WHERE id = ? AND deleted_at IS NULL';
             if ($this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') {
                 $lockQuery .= ' FOR UPDATE';
             }
@@ -186,7 +187,7 @@ class ReservationController
                     t.id AS trip_id, t.origin, t.destination, t.departure_at
              FROM reservations r
              JOIN trips t ON t.id = r.trip_id
-             WHERE r.user_id = ? AND t.departure_at ' . $comparison . ' ?
+             WHERE r.user_id = ? AND r.deleted_at IS NULL AND t.departure_at ' . $comparison . ' ?
              ORDER BY t.departure_at ' . ($history ? 'DESC' : 'ASC'),
             [$userId, date('Y-m-d H:i:s')]
         )->fetchAll(PDO::FETCH_ASSOC);
@@ -208,7 +209,7 @@ class ReservationController
             'SELECT id, origin, destination, departure_at, arrival_at, operator_name,
                     vehicle_name, price, capacity, seats_available
              FROM trips
-             WHERE id = ?',
+             WHERE id = ? AND deleted_at IS NULL',
             [$tripId]
         )->fetch(PDO::FETCH_ASSOC);
 

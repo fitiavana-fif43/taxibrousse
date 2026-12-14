@@ -49,7 +49,7 @@ class RequireAdminMiddleware
 
         try {
             $user = $this->db->runQuery(
-                'SELECT role, is_active FROM users WHERE id = ?',
+                'SELECT role, is_active FROM users WHERE id = ? AND deleted_at IS NULL',
                 [(int) $userId]
             )->fetch(PDO::FETCH_ASSOC);
         } catch (PDOException $exception) {

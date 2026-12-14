@@ -55,7 +55,7 @@ class AuthenticatedUserMiddleware
         }
 
         $user = $this->db->runQuery(
-            'SELECT role, is_active FROM users WHERE email = ?',
+            'SELECT role, is_active FROM users WHERE email = ? AND deleted_at IS NULL',
             [$email]
         )->fetch(PDO::FETCH_ASSOC);
 

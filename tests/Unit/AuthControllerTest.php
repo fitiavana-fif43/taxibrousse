@@ -38,7 +38,8 @@ class AuthControllerTest extends TestCase
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
                 role TEXT NOT NULL DEFAULT \'client\' CHECK (role IN (\'client\', \'admin\')),
-                is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1))
+                is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+                deleted_at TEXT
             )'
         );
         $this->db->runQuery(
@@ -185,6 +186,43 @@ class AuthControllerTest extends TestCase
         $controller->login();
 
         $this->assertNull($this->session->get('auth_user_id'));
+    }
+
+    public function testDeletedUserCannotLogin(): void
+    {
+        $this->db->runQuery(
+            'INSERT INTO users (email, password_hash, created_at, updated_at, deleted_at)
+             VALUES (?, ?, ?, ?, ?)',
+            [
+                'deleted@example.test',
+                password_hash('secure account password', PASSWORD_DEFAULT),
+                gmdate('Y-m-d H:i:s'),
+                gmdate('Y-m-d H:i:s'),
+                gmdate('Y-m-d H:i:s'),
+            ]
+        );
+        $this->session->set('csrf_token', str_repeat('a', 64));
+        $app = $this->createApp([
+            'email' => 'deleted@example.test',
+            'password' => 'secure account password',
+            'csrf_token' => str_repeat('a', 64),
+        ]);
+        $app->expects($this->once())
+            ->method('render')
+            ->with(
+                'login',
+                $this->callback(static function (array $data): bool {
+                    return strpos($data['error'], 'incorrect') !== false;
+                })
+            );
+        $app->expects($this->never())->method('redirect');
+
+        (new AuthController(
+            $app,
+            $this->db,
+            $this->session,
+            new Config(['app' => ['base_url' => '/']])
+        ))->login();
     }
 
     public function testLogoutClearsAuthenticationAndRegeneratesSession(): void

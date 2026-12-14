@@ -41,7 +41,8 @@ class AdminTripController
                     t.operator_name, t.vehicle_name, t.price, t.capacity, t.seats_available,
                     COALESCE(SUM(r.seats), 0) AS reserved_seats
              FROM trips t
-             LEFT JOIN reservations r ON r.trip_id = t.id
+             LEFT JOIN reservations r ON r.trip_id = t.id AND r.deleted_at IS NULL
+             WHERE t.deleted_at IS NULL
              GROUP BY t.id
              ORDER BY t.departure_at DESC'
         )->fetchAll(PDO::FETCH_ASSOC);
@@ -167,7 +168,8 @@ class AdminTripController
             }
 
             $reservedSeats = (int) $this->db->runQuery(
-                'SELECT COALESCE(SUM(seats), 0) FROM reservations WHERE trip_id = ?',
+                'SELECT COALESCE(SUM(seats), 0) FROM reservations
+                 WHERE trip_id = ? AND deleted_at IS NULL',
                 [$tripId]
             )->fetchColumn();
             if ((int) $trip['capacity'] < $reservedSeats) {
@@ -233,7 +235,10 @@ class AdminTripController
         }
 
         try {
-            $statement = $this->db->runQuery('DELETE FROM trips WHERE id = ?', [$tripId]);
+            $statement = $this->db->runQuery(
+                'UPDATE trips SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL',
+                [date('Y-m-d H:i:s'), $tripId]
+            );
         } catch (PDOException $exception) {
             if (!$this->isForeignKeyViolation($exception)) {
                 error_log('Trip deletion failed: ' . $exception->getMessage());
@@ -415,7 +420,7 @@ class AdminTripController
         $trip = $this->db->runQuery(
             'SELECT id, origin, destination, departure_at, arrival_at, operator_name,
                     vehicle_name, price, capacity, seats_available
-             FROM trips WHERE id = ?',
+             FROM trips WHERE id = ? AND deleted_at IS NULL',
             [$tripId]
         )->fetch(PDO::FETCH_ASSOC);
 

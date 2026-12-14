@@ -39,7 +39,8 @@ class CustomerControllerTest extends TestCase
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
                 role TEXT NOT NULL DEFAULT \'client\' CHECK (role IN (\'client\', \'user\', \'manager\', \'admin\')),
-                is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1))
+                is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+                deleted_at TEXT
             )'
         );
         $this->db->runQuery(
@@ -294,7 +295,7 @@ class CustomerControllerTest extends TestCase
         $this->assertSame('Rand', $lastName);
     }
 
-    public function testDeleteRemovesClientAfterValidCsrfCheck(): void
+    public function testDeleteMovesClientToTrashAfterValidCsrfCheck(): void
     {
         $this->insertUser('Miora', 'Rand', 'miora@sample.test');
         $app = $this->createApp([], ['csrf_token' => str_repeat('a', 64)], 'POST');
@@ -302,11 +303,12 @@ class CustomerControllerTest extends TestCase
 
         $this->createController($app)->delete('1');
 
-        $this->assertSame(0, (int) $this->db->runQuery('SELECT COUNT(*) FROM users')->fetchColumn());
+        $this->assertNotNull($this->db->runQuery('SELECT deleted_at FROM users WHERE id = 1')->fetchColumn());
+        $this->assertSame(1, (int) $this->db->runQuery('SELECT COUNT(*) FROM users')->fetchColumn());
         $this->assertSame('Le client a été supprimé.', $this->session->get('customer_flash'));
     }
 
-    public function testDeleteRemovesLegacyUserAccountAfterValidCsrfCheck(): void
+    public function testDeleteMovesLegacyUserAccountToTrash(): void
     {
         $this->insertUser('Tiana', 'User', 'legacy-user@sample.test', 'user');
         $app = $this->createApp([], ['csrf_token' => str_repeat('a', 64)], 'POST');
@@ -314,7 +316,7 @@ class CustomerControllerTest extends TestCase
 
         $this->createController($app)->delete('1');
 
-        $this->assertSame(0, (int) $this->db->runQuery('SELECT COUNT(*) FROM users')->fetchColumn());
+        $this->assertNotNull($this->db->runQuery('SELECT deleted_at FROM users WHERE id = 1')->fetchColumn());
     }
 
     public function testDeleteCannotRemoveAdminAccount(): void
@@ -343,7 +345,7 @@ class CustomerControllerTest extends TestCase
         $this->assertSame(1, (int) $this->db->runQuery('SELECT COUNT(*) FROM users')->fetchColumn());
     }
 
-    public function testDeleteHandlesForeignKeyConstraintWithoutExposingSqlError(): void
+    public function testDeleteRetainsCustomerDataEvenWhenReferenced(): void
     {
         $this->insertUser('Miora', 'Rand', 'miora@sample.test');
         $this->db->runQuery(
@@ -357,11 +359,8 @@ class CustomerControllerTest extends TestCase
 
         $this->createController($app)->delete('1');
 
-        $this->assertSame(1, (int) $this->db->runQuery('SELECT COUNT(*) FROM users')->fetchColumn());
-        $this->assertSame(
-            'Ce client ne peut pas être supprimé pour le moment.',
-            $this->session->get('customer_flash_error')
-        );
+        $this->assertNotNull($this->db->runQuery('SELECT deleted_at FROM users WHERE id = 1')->fetchColumn());
+        $this->assertSame(1, (int) $this->db->runQuery('SELECT COUNT(*) FROM user_references')->fetchColumn());
     }
 
     private function insertUser(
