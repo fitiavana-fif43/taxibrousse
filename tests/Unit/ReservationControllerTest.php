@@ -56,7 +56,8 @@ class ReservationControllerTest extends TestCase
                 seats INTEGER NOT NULL,
                 unit_price INTEGER NOT NULL,
                 created_at TEXT NOT NULL,
-                deleted_at TEXT
+                deleted_at TEXT,
+                status TEXT NOT NULL DEFAULT \'pending\'
             )'
         );
         $this->db->runQuery(
@@ -125,7 +126,7 @@ class ReservationControllerTest extends TestCase
         ))->create(1);
 
         $reservation = $this->db->runQuery(
-            'SELECT user_id, trip_id, seats, unit_price, request_token_hash FROM reservations'
+            'SELECT user_id, trip_id, seats, unit_price, request_token_hash, status FROM reservations'
         )->fetch(\PDO::FETCH_ASSOC);
         $trip = $this->db->runQuery('SELECT seats_available FROM trips WHERE id = ?', [1])->fetchColumn();
 
@@ -135,6 +136,7 @@ class ReservationControllerTest extends TestCase
         $this->assertSame(2, (int) $reservation['seats']);
         $this->assertSame(45000, (int) $reservation['unit_price']);
         $this->assertSame(hash('sha256', $requestToken), $reservation['request_token_hash']);
+        $this->assertSame('pending', $reservation['status']);
         $this->assertSame(1, (int) $trip);
     }
 

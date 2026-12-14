@@ -101,6 +101,7 @@ INSERT INTO reservations (
     trip_id,
     seats,
     unit_price,
+    status,
     created_at
 )
 VALUES (
@@ -110,6 +111,7 @@ VALUES (
     1,
     3,
     50000,
+    'pending',
     datetime('now')
 );
 
@@ -126,6 +128,11 @@ INSERT INTO _migrations (name, applied_at) VALUES
     ('20261208141400_add_user_roles.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     ('20261208141500_normalize_user_roles.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     ('20261209100000_create_trips_and_reservations.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-    ('20261209100100_add_user_phone.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+    ('20261209100100_add_user_phone.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    ('20261211110000_allow_client_user_role.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    ('20261214110000_add_trash_and_restore.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    ('20261214111000_create_trash_audit_log.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    ('20261214113000_add_reservation_confirmation_status.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    ('20261214113600_reset_automatic_reservation_confirmations.sql', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
 
 COMMIT;

@@ -126,8 +126,8 @@ class ReservationController
 
             $this->db->runQuery(
                 'INSERT INTO reservations (
-                    reference, request_token_hash, user_id, trip_id, seats, unit_price, created_at
-                 ) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                    reference, request_token_hash, user_id, trip_id, seats, unit_price, created_at, status
+                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
                 [
                     'TB-' . strtoupper(bin2hex(random_bytes(6))),
                     $requestTokenHash,
@@ -136,6 +136,7 @@ class ReservationController
                     $seats,
                     (int) $lockedTrip['price'],
                     date('Y-m-d H:i:s'),
+                    'pending',
                 ]
             );
 
@@ -159,7 +160,10 @@ class ReservationController
             return;
         }
 
-        $this->session->set('reservation_notice', 'Votre réservation est confirmée.');
+        $this->session->set(
+            'reservation_notice',
+            'Votre demande est enregistrée. Elle sera confirmée par l’administrateur.'
+        );
         $this->app->redirect($this->config->baseUrl() . 'mes-reservations');
     }
 
@@ -183,7 +187,7 @@ class ReservationController
 
         $comparison = $history ? '<' : '>=';
         $reservations = $this->db->runQuery(
-            'SELECT r.reference, r.seats, r.unit_price, r.created_at,
+            'SELECT r.reference, r.seats, r.unit_price, r.created_at, r.status,
                     t.id AS trip_id, t.origin, t.destination, t.departure_at
              FROM reservations r
              JOIN trips t ON t.id = r.trip_id

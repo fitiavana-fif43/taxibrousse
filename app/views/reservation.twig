@@ -15,6 +15,7 @@
         </div>
         <div class="detail-card">
             <h2>Choisir les places</h2>
+            <p>La réservation sera confirmée par l’administrateur. Les places sont bloquées pendant l’attente.</p>
             {% if error %}
                 <p class="message message-error" role="alert">{{ error }}</p>
             {% endif %}
@@ -26,7 +27,7 @@
                 <input type="hidden" name="request_token" value="{{ request_token }}">
                 <label for="seat-count">Nombre de places disponibles : {{ trajet.seats_available }}</label>
                 <input id="seat-count" name="seats" type="number" min="1" max="{{ trajet.seats_available }}" value="{{ seats|default(1) }}" required>
-                <button class="client-button" type="submit">Confirmer ma réservation</button>
+                <button class="client-button" type="submit">Envoyer ma demande</button>
             </form>
         </div>
     </div>

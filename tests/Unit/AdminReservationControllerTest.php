@@ -58,7 +58,8 @@ class AdminReservationControllerTest extends TestCase
                 seats INTEGER NOT NULL,
                 unit_price INTEGER NOT NULL,
                 created_at TEXT NOT NULL,
-                deleted_at TEXT
+                deleted_at TEXT,
+                status TEXT NOT NULL DEFAULT \'pending\'
             )'
         );
         $this->db->runQuery(
@@ -126,6 +127,7 @@ class AdminReservationControllerTest extends TestCase
                     && $data['reservations'][0]['first_name'] === 'Lova'
                     && $data['reservations'][0]['email'] === 'lova@example.test'
                     && $data['reservations'][0]['origin'] === 'Antsirabe'
+                    && $data['reservations'][0]['status'] === 'pending'
                     && (int) $data['reservations'][0]['unit_price'] === 50000
                     && $data['reservations'][1]['reference'] === 'TB-CLIENT-1';
             })
@@ -158,6 +160,34 @@ class AdminReservationControllerTest extends TestCase
 
         $this->assertNotNull($this->db->runQuery('SELECT deleted_at FROM reservations WHERE id = 1')->fetchColumn());
         $this->assertSame(20, (int) $this->db->runQuery('SELECT seats_available FROM trips WHERE id = 1')->fetchColumn());
+    }
+
+    public function testAdminConfirmsPendingReservation(): void
+    {
+        $app = $this->createRequestApp(['csrf_token' => str_repeat('a', 64)]);
+        $app->expects($this->once())->method('redirect')->with('/admin/reservations');
+
+        (new AdminReservationController($app, $this->db, $this->session, $this->config()))->confirm(1);
+
+        $this->assertSame(
+            'confirmed',
+            $this->db->runQuery('SELECT status FROM reservations WHERE id = ?', [1])->fetchColumn()
+        );
+        $this->assertSame('La réservation a été confirmée.', $this->session->get('admin_reservation_notice'));
+    }
+
+    public function testAdminCannotConfirmAnAlreadyConfirmedReservationAgain(): void
+    {
+        $this->db->runQuery('UPDATE reservations SET status = ? WHERE id = ?', ['confirmed', 1]);
+        $app = $this->createRequestApp(['csrf_token' => str_repeat('a', 64)]);
+        $app->expects($this->once())->method('redirect')->with('/admin/reservations');
+
+        (new AdminReservationController($app, $this->db, $this->session, $this->config()))->confirm(1);
+
+        $this->assertSame(
+            'Cette réservation est introuvable, supprimée ou déjà confirmée.',
+            $this->session->get('admin_reservation_error')
+        );
     }
 
     /**

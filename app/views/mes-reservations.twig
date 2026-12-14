@@ -22,6 +22,14 @@
                 <h2>{{ reservation.origin }} <span aria-hidden="true">→</span> {{ reservation.destination }}</h2>
                 <p>{{ reservation.departure_at|date('d/m/Y H:i') }}</p>
                 <p>{{ reservation.seats }} place(s) · {{ (reservation.seats * reservation.unit_price)|number_format(0, ',', ' ') }} Ar</p>
+                <p>
+                    Statut :
+                    {% if reservation.status == 'pending' %}
+                        En attente de confirmation par l’administrateur
+                    {% else %}
+                        Confirmée
+                    {% endif %}
+                </p>
             </div>
             <a class="client-button client-button-secondary" href="{{ base_url }}trajets/{{ reservation.trip_id }}">Voir le trajet</a>
         </article>

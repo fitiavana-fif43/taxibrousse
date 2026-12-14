@@ -89,6 +89,8 @@ CREATE TABLE reservations (
     trip_id INTEGER NOT NULL,
     seats INTEGER NOT NULL CHECK (typeof(seats) = 'integer' AND seats > 0),
     unit_price INTEGER NOT NULL CHECK (typeof(unit_price) = 'integer' AND unit_price > 0),
+    status TEXT NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'confirmed')),
     created_at TEXT NOT NULL,
     deleted_at TEXT,
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE RESTRICT,

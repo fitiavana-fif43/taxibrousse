@@ -90,7 +90,7 @@ Les scripts `database/schemas.sql` et `database/seed.sql` servent à reconstruir
 
 Pour que les deux membres voient les mêmes trajets, comptes et réservations, configurez une base MySQL hébergée. Dans le fichier `.env` **privé de chaque membre**, utilisez les mêmes valeurs `DB_DRIVER=mysql`, `DB_HOST`, `DB_DATABASE`, `DB_USERNAME` et `DB_PASSWORD`. Si le fournisseur remet un certificat CA, configurez aussi son chemin local dans `DB_SSL_CA`. Ne mettez jamais les identifiants de connexion dans Git. Créez la base chez le fournisseur, puis lancez `php runway migrate` une seule fois après avoir configuré l’accès. Réglez `APP_TIMEZONE` sur le fuseau horaire des départs.
 
-Les trajets sont saisis depuis `/admin/trajets` par un compte dont le rôle est `admin`. Les clients inscrits peuvent réserver une ou plusieurs places; la disponibilité est vérifiée et mise à jour dans la même transaction que la réservation. La confirmation est immédiate, sans paiement en ligne. Les réservations et profils sont associés au compte connecté.
+Les trajets sont saisis depuis `/admin/trajets` par un compte dont le rôle est `admin`. Les clients inscrits peuvent demander une réservation d’une ou plusieurs places; la disponibilité est vérifiée et les places sont bloquées pendant l’attente. Un administrateur confirme ensuite la demande depuis `/admin/reservations`. Les réservations et profils sont associés au compte connecté.
 
 ### Corbeille et restauration
 

@@ -37,7 +37,7 @@ class AdminReservationController
     public function index(): void
     {
         $reservations = $this->db->runQuery(
-            'SELECT r.id, r.reference, r.seats, r.unit_price, r.created_at,
+            'SELECT r.id, r.reference, r.seats, r.unit_price, r.created_at, r.status,
                     u.first_name, u.last_name, u.email,
                     t.origin, t.destination, t.departure_at
              FROM reservations r
@@ -55,6 +55,53 @@ class AdminReservationController
             'notice' => $this->takeFlash('admin_reservation_notice'),
             'error' => $this->takeFlash('admin_reservation_error'),
         ]);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function confirm($id): void
+    {
+        if (!CsrfToken::isValid($this->session, $this->postValue('csrf_token'))) {
+            $this->session->set('admin_reservation_error', 'Votre session a expiré. Veuillez réessayer.');
+            $this->app->redirect($this->config->baseUrl() . 'admin/reservations');
+            return;
+        }
+
+        $reservationId = $this->normalizeId($id);
+        if ($reservationId === null) {
+            $this->app->halt(404, 'Réservation introuvable.');
+            return;
+        }
+
+        try {
+            $statement = $this->db->runQuery(
+                'UPDATE reservations
+                 SET status = ?
+                 WHERE id = ? AND status = ? AND deleted_at IS NULL',
+                ['confirmed', $reservationId, 'pending']
+            );
+        } catch (PDOException $exception) {
+            error_log('Reservation confirmation failed: ' . $exception->getMessage());
+            $this->session->set(
+                'admin_reservation_error',
+                'Impossible de confirmer cette réservation pour le moment.'
+            );
+            $this->app->redirect($this->config->baseUrl() . 'admin/reservations');
+            return;
+        }
+
+        if ($statement->rowCount() !== 1) {
+            $this->session->set(
+                'admin_reservation_error',
+                'Cette réservation est introuvable, supprimée ou déjà confirmée.'
+            );
+            $this->app->redirect($this->config->baseUrl() . 'admin/reservations');
+            return;
+        }
+
+        $this->session->set('admin_reservation_notice', 'La réservation a été confirmée.');
+        $this->app->redirect($this->config->baseUrl() . 'admin/reservations');
     }
 
     /**

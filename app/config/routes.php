@@ -62,6 +62,7 @@ $router->group('/admin/trajets', function (Router $router) {
 
 $router->group('/admin/reservations', function (Router $router) {
     $router->get('', [AdminReservationController::class, 'index']);
+    $router->post('/@id/confirm', [AdminReservationController::class, 'confirm']);
     $router->post('/@id/delete', [AdminReservationController::class, 'delete']);
 }, [SecurityHeadersMiddleware::class, RequireAdminMiddleware::class]);
 

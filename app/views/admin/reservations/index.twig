@@ -46,6 +46,7 @@
                         <th scope="col">Places</th>
                         <th scope="col">Montant</th>
                         <th scope="col">Réservée le</th>
+                        <th scope="col">Statut</th>
                         <th scope="col">Actions</th>
                     </tr>
                 </thead>
@@ -63,6 +64,19 @@
                             <td>{{ (reservation.seats * reservation.unit_price)|number_format(0, ',', ' ') }} Ar</td>
                             <td>{{ reservation.created_at|date('d/m/Y H:i') }}</td>
                             <td>
+                                {% if reservation.status == 'pending' %}
+                                    En attente
+                                {% else %}
+                                    Confirmée
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if reservation.status == 'pending' %}
+                                    <form method="post" action="{{ base_url }}admin/reservations/{{ reservation.id }}/confirm">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                        <button type="submit">Confirmer</button>
+                                    </form>
+                                {% endif %}
                                 <form method="post" action="{{ base_url }}admin/reservations/{{ reservation.id }}/delete" data-confirm="Mettre cette réservation dans la corbeille ?">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                     <button type="submit">Mettre à la corbeille</button>

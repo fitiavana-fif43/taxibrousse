@@ -13,6 +13,7 @@ class AdminReservationViewTest extends TestCase
     public function testReservationListShowsClientAndTripDetails(): void
     {
         $html = $this->renderReservations([[
+            'id' => 12,
             'reference' => 'TB-ABC123',
             'first_name' => 'Miora',
             'last_name' => 'Client',
@@ -23,6 +24,7 @@ class AdminReservationViewTest extends TestCase
             'seats' => 2,
             'unit_price' => 45000,
             'created_at' => '2026-12-10 08:00:00',
+            'status' => 'confirmed',
         ]]);
 
         $this->assertStringContainsString('TB-ABC123', $html);
@@ -30,6 +32,29 @@ class AdminReservationViewTest extends TestCase
         $this->assertStringContainsString('miora@example.test', $html);
         $this->assertStringContainsString('Antananarivo → Toamasina', $html);
         $this->assertStringContainsString('90 000 Ar', $html);
+        $this->assertStringNotContainsString('admin/reservations/12/confirm', $html);
+    }
+
+    public function testPendingReservationShowsAdminConfirmationAction(): void
+    {
+        $html = $this->renderReservations([[
+            'id' => 12,
+            'reference' => 'TB-PENDING',
+            'first_name' => 'Miora',
+            'last_name' => 'Client',
+            'email' => 'miora@example.test',
+            'origin' => 'Antananarivo',
+            'destination' => 'Toamasina',
+            'departure_at' => '2026-12-15 08:00:00',
+            'seats' => 1,
+            'unit_price' => 45000,
+            'created_at' => '2026-12-10 08:00:00',
+            'status' => 'pending',
+        ]]);
+
+        $this->assertStringContainsString('En attente', $html);
+        $this->assertStringContainsString('admin/reservations/12/confirm', $html);
+        $this->assertStringContainsString('Confirmer', $html);
     }
 
     public function testReservationListShowsAnEmptyState(): void
@@ -52,6 +77,7 @@ class AdminReservationViewTest extends TestCase
             'base_url' => '/',
             'reservations' => $reservations,
             'reservation_count' => count($reservations),
+            'csrf_token' => 'test-token',
         ]);
     }
 }
